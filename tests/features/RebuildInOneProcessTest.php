@@ -78,9 +78,9 @@ class RebuildInOneProcessTest extends PHPUnit\Framework\TestCase
         $original = file_get_contents($layout);
         $this->rewrite($layout, str_replace('</body>', "<!-- changed layout -->\n</body>", $original), 10);
 
-        $settings = $this->site . '/pages/about/settings.yml';
-        $originalSettings = file_get_contents($settings);
-        $this->rewrite($settings, $originalSettings . "\nextra: 1\n", 10);
+        $content = $this->site . '/pages/about/about.md';
+        $originalContent = file_get_contents($content);
+        $this->rewrite($content, $originalContent . "\n\nChanged paragraph.\n", 10);
 
         $container[BuildRunner::class]->run();
         $changed = $this->buildFolder();
@@ -88,10 +88,11 @@ class RebuildInOneProcessTest extends PHPUnit\Framework\TestCase
         foreach (['index.html', 'about/index.html', 'blog/index.html', 'blog/page/2/index.html'] as $page) {
             $this->assertStringContainsString('<!-- changed layout -->', $changed[$page], $page);
         }
+        $this->assertStringContainsString('<p>Changed paragraph.</p>', $changed['about/index.html']);
 
         // Put both back: the output is the first build's again.
         $this->rewrite($layout, $original, 20);
-        $this->rewrite($settings, $originalSettings, 20);
+        $this->rewrite($content, $originalContent, 20);
         $container[BuildRunner::class]->run();
 
         $this->assertSame($before, $this->buildFolder());
