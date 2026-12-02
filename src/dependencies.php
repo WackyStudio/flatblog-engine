@@ -22,8 +22,18 @@ use WackyStudio\Flatblog\Factories\RawEntityFactory;
 use WackyStudio\Flatblog\FileWriters\BuildFileWriter;
 use WackyStudio\Flatblog\Makers\PageMaker;
 use WackyStudio\Flatblog\Makers\PostMaker;
+use League\CommonMark\Environment\Environment;
+use League\CommonMark\Extension\Attributes\AttributesExtension;
+use League\CommonMark\Extension\CommonMark\CommonMarkCoreExtension;
+use League\CommonMark\Extension\DescriptionList\DescriptionListExtension;
+use League\CommonMark\Extension\Footnote\FootnoteExtension;
+use League\CommonMark\Extension\Table\TableExtension;
+use League\CommonMark\MarkdownConverter;
+use WackyStudio\Flatblog\Parsers\CommonMark\ParsedownCompatExtension;
+use WackyStudio\Flatblog\Parsers\CommonMarkContentParser;
 use WackyStudio\Flatblog\Parsers\ContentParserManager;
 use WackyStudio\Flatblog\Parsers\MarkdownContentParser;
+use WackyStudio\Flatblog\Exceptions\UnknownMarkdownParserException;
 use WackyStudio\Flatblog\Settings\SettingsImportsHandler;
 use WackyStudio\Flatblog\Settings\SettingsParser;
 use WackyStudio\Flatblog\Settings\SettingsReferencesHandler;
@@ -41,6 +51,32 @@ return function (Container $container) {
         return new BuildDiagnostics($container['CWD'], $container['CWD'] . '/temp');
     };
 
+    // Shared: building the CommonMark environment is far more expensive than
+    // converting one file, and the parser is looked up once per Markdown file.
+    // Markdown Extra features the sites use, plus Parsedown compatibility (see
+    // ParsedownCompatExtension, which also provides ~~strikethrough~~). Raw HTML and all link schemes pass through
+    // unchanged, and table alignment uses Parsedown's inline style.
+    $container[MarkdownConverter::class] = function () {
+        $environment = new Environment([
+            'html_input' => 'allow',
+            'allow_unsafe_links' => true,
+            'table' => [
+                'alignment_attributes' => [
+                    'left' => ['style' => 'text-align: left;'],
+                    'center' => ['style' => 'text-align: center;'],
+                    'right' => ['style' => 'text-align: right;'],
+                ],
+            ],
+        ]);
+        $environment->addExtension(new CommonMarkCoreExtension());
+        $environment->addExtension(new TableExtension());
+        $environment->addExtension(new FootnoteExtension());
+        $environment->addExtension(new AttributesExtension());
+        $environment->addExtension(new DescriptionListExtension());
+        $environment->addExtension(new ParsedownCompatExtension());
+        return new MarkdownConverter($environment);
+    };
+
     // Everything else is rebuilt on every lookup.
     $factories = [
     //configs
@@ -50,7 +86,7 @@ return function (Container $container) {
 
     'contentParsers' => function($container){
         return [
-            'md' => MarkdownContentParser::class
+            'md' => 'markdownParser'
         ];
     },
 
@@ -117,9 +153,29 @@ return function (Container $container) {
       return new ContentParserManager($container['contentParsers'], $container[Filesystem::class], $container);
     },
 
+    // config.yml `markdown:` picks the Markdown parser. ParsedownExtra stays the
+    // default so existing sites build unchanged; `markdown: commonmark` opts in.
+    // Read lazily, and only when config.yml exists.
+    'markdownParser' => function($container){
+        $choice = null;
+        if ($container[Filesystem::class]->fileExists('config.yml')) {
+            $choice = $container['config']->get('markdown');
+        }
+        $choice = $choice ?? 'parsedown';
+        switch ($choice) {
+            case 'commonmark':
+                return $container[CommonMarkContentParser::class];
+            case 'parsedown':
+                return $container[MarkdownContentParser::class];
+        }
+        throw new UnknownMarkdownParserException($choice);
+    },
     MarkdownContentParser::class => function(){
         $parseDownExtra = new \ParsedownExtra();
         return new MarkdownContentParser($parseDownExtra);
+    },
+    CommonMarkContentParser::class => function($container){
+        return new CommonMarkContentParser($container[MarkdownConverter::class]);
     },
 
     // Templates
