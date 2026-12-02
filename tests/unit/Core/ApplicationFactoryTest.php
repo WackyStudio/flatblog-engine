@@ -1,6 +1,6 @@
 <?php
 use Silly\Edition\Pimple\Application;
-use WackyStudio\Flatblog\Commands\FakeCommand;
+use WackyStudio\Flatblog\Tests\Doubles\FakeCommand;
 use WackyStudio\Flatblog\Core\ApplicationFactory;
 use WackyStudio\Flatblog\Core\Config;
 
@@ -49,7 +49,7 @@ class ApplicationFactoryTest extends PHPUnit_Framework_TestCase
     public function set_dependencies()
     {
         $dependencies = [
-            WackyStudio\Flatblog\Commands\FakeCommand::class => function($container){
+            WackyStudio\Flatblog\Tests\Doubles\FakeCommand::class => function($container){
                 return new FakeCommand();
             }
         ];

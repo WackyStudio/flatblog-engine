@@ -1,5 +1,5 @@
 <?php
-namespace WackyStudio\Flatblog\Parsers;
+namespace WackyStudio\Flatblog\Tests\Doubles;
 
 use WackyStudio\Flatblog\Contracts\ContentParserContract;
 

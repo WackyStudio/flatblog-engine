@@ -1,8 +1,8 @@
 <?php
 use WackyStudio\Flatblog\File;
 use WackyStudio\Flatblog\Parsers\ContentParserManager;
-use WackyStudio\Flatblog\Parsers\FakeAdditionalParser;
-use WackyStudio\Flatblog\Parsers\FakeParser;
+use WackyStudio\Flatblog\Tests\Doubles\FakeAdditionalParser;
+use WackyStudio\Flatblog\Tests\Doubles\FakeParser;
 
 class ContentParserManagerTest extends TestCase
 {

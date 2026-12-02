@@ -1,5 +1,5 @@
 <?php
-namespace WackyStudio\Flatblog\Templates;
+namespace WackyStudio\Flatblog\Tests\Doubles;
 
 use Illuminate\Contracts\View\Factory;
 

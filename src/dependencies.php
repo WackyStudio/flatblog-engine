@@ -38,9 +38,9 @@ return [
         ];
     },
 
-    'config' => function($container){
-        return Config::getInstance($container[Filesystem::class]);
-    },
+    'config' => \Pimple::share(function($container){
+        return new Config($container[Filesystem::class]);
+    }),
 
     // App Core Dependencies
     Filesystem::class => function($container){

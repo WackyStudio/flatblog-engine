@@ -288,6 +288,19 @@ class PostBuilderTest extends TestCase
 
                 ]
             ],
+            'config.yml' => implode(PHP_EOL, [
+                "site-domain: http://flatblog.dev",
+                'posts:',
+                '   prefix: blog',
+                '   templates:',
+                '       single: single-post',
+                '       all-posts: all-posts',
+                '       single-category: single-category',
+                '       all-categories: all-categories',
+                '   disqus:',
+                '       shortname: YOUR_SHORT_NAME',
+                '   paginate-lists-at: 5'
+            ]),
         ];
     }
 
