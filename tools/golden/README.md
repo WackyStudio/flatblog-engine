@@ -182,7 +182,7 @@ Since Wave 2, PHP warnings no longer print into pages, and `reference-wave2` con
 - **Sitemap:** generated (`skip-sitemap` is unset).
 - **`build/`:**
   - a committed `build/css/site.css`, which must survive the build
-  - a stale `build/stale/index.html`, which must be removed
+  - a stale `build/stale/index.html`. Engine 0.2.3 to Wave 2 deleted it. Since Wave 6 it stays, because a fresh copy has no `temp/build-manifest.json` and the engine deletes only files a previous build recorded there
 - **Markdown Extra:** tables, footnotes, attributes, `markdown="1"`, abbreviations, definition lists and fenced code. These give Wave 5 something to diff.
 
 Templates never render `File` timestamps, because checkout mtimes differ between machines.
