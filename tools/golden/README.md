@@ -80,7 +80,7 @@ These rules apply to `build`:
 ### `compare`
 
 ```bash
-tools/golden/golden compare [--names-only] <a> <b>
+tools/golden/golden compare [--names-only] [--html-normalize] <a> <b>
 ```
 
 `compare` takes two `build` output directories. For each site it reports:
@@ -90,6 +90,17 @@ tools/golden/golden compare [--names-only] <a> <b>
 - a unified diff for each changed text file, or `Binary files … differ`
 
 `--names-only` skips the diffs.
+
+`--html-normalize` (added in Wave 5) compares changed `.html` files semantically instead of byte for byte:
+
+- Each side goes through `tools/golden/html-normalize.php`, which parses the page with PHP's HTML5 parser (`Dom\HTMLDocument`) and prints a canonical form, one node per line.
+- **Treated as equal:** entity spelling (`&#39;`, `&apos;`, `'`), attribute order and quoting, `<br>` vs `<br />`, class-list whitespace, and insignificant whitespace (runs collapse to one space; whitespace next to a block-level boundary is dropped). Stray end tags the HTML5 parser ignores (`</a>` with no open `<a>`) drop out too.
+- **Kept exactly:** the text of `<pre>`, `<textarea>`, `<script>` and `<style>`, comments (whitespace collapsed), every element, attribute value and text character.
+- A changed file whose normalized forms match is not listed and does not count. A site where every change is equivalent prints `equivalent after HTML normalization (N changed files)`. Otherwise the diff shown is the unified diff of the **normalized** forms.
+- Non-HTML files are compared byte for byte, as without the flag.
+- The normalizer needs PHP 8.4+. It runs with `php` from `PATH`; set `FLATBLOG_GOLDEN_NORMALIZE_PHP` to use another binary, e.g. `FLATBLOG_GOLDEN_NORMALIZE_PHP="$HERD/php85"`.
+
+Use it for behaviour waves where byte-identical output isn't expected (Wave 5's Markdown parser swap). A refactor wave still needs a plain `compare` with exit code 0. To see what normalization hid, diff the raw files: whitespace-only changes disappear under `tr -d ' \n\t'`.
 
 A site that is present on one side only counts as a difference. Console output (stdout and stderr) that differs while `build/` and the exit status match is reported, but it does not count, because Wave 3 changes console output on purpose. Timings are never compared.
 
