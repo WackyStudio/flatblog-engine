@@ -4,7 +4,7 @@ use WackyStudio\Flatblog\Entities\RawEntity;
 use WackyStudio\Flatblog\File;
 use WackyStudio\Flatblog\Factories\RawEntityFactory;
 use WackyStudio\Flatblog\Parsers\ContentParserManager;
-use WackyStudio\Flatblog\Parsers\FakeParser;
+use WackyStudio\Flatblog\Tests\Doubles\FakeParser;
 use WackyStudio\Flatblog\Settings\SettingsImportsHandler;
 use WackyStudio\Flatblog\Settings\SettingsParser;
 use WackyStudio\Flatblog\Settings\SettingsReferencesHandler;
