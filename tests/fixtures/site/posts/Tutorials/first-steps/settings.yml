@@ -1,0 +1,16 @@
+title: 'First steps'
+summary: 'Summary of First steps.'
+image: /images/shared-banner.png
+thumbnail: /images/thumb-first-steps.png
+alt: 'Image for First steps'
+content: file:content.md
+date: '2021-02-10'
+featured_post: false
+related:
+  - advanced-tables
+  - launch-day
+seo_title: 'First steps | SEO'
+seo_description: 'SEO description for First steps'
+seo_keywords: 'fixture, first-steps'
+fb_url: 'https://fixture.example/share/first-steps'
+header_image: /images/shared-banner.png

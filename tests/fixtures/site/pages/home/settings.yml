@@ -1,0 +1,3 @@
+template: frontpage
+headline: Welcome to the fixture
+content: file:home.md

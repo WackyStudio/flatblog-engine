@@ -1,0 +1,5 @@
+meta:
+  description: Imported into the about page with an import directive
+  keywords:
+    - fixture
+    - import

@@ -1,0 +1,11 @@
+title: 'Second update'
+summary: 'Summary of Second update.'
+image: /images/update.gif
+thumbnail: /images/thumb-second-update.png
+alt: 'Image for Second update'
+content: file:content.md
+date: '2021-06-15'
+featured_post: false
+@import(seo.yml)
+fb_url: 'https://fixture.example/share/second-update'
+header_image: /images/update.gif

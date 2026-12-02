@@ -1,0 +1,15 @@
+title: 'Using images'
+summary: 'Summary of Using images.'
+image: /images/shared-banner.png
+thumbnail: /images/thumb-Using Images.png
+alt: 'Image for Using images'
+content: file:content.md
+date: '2021-08-05'
+featured_post: false
+related:
+  - Using Images
+seo_title: 'Using images | SEO'
+seo_description: 'SEO description for Using images'
+seo_keywords: 'fixture, Using Images'
+fb_url: 'https://fixture.example/share/Using Images'
+header_image: /images/shared-banner.png
