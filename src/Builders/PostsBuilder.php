@@ -5,10 +5,12 @@ use Ausi\SlugGenerator\SlugGenerator;
 use Ausi\SlugGenerator\SlugOptions;
 use Cocur\Slugify\Slugify;
 use Illuminate\Support\Collection;
+use Psr\EventDispatcher\EventDispatcherInterface;
 use WackyStudio\Flatblog\Contracts\BuilderContract;
 use WackyStudio\Flatblog\Core\Config;
 use WackyStudio\Flatblog\Entities\PostEntity;
 use WackyStudio\Flatblog\Entities\RawEntity;
+use WackyStudio\Flatblog\Events\EntityDiscovered;
 use WackyStudio\Flatblog\Factories\PostEntityFactory;
 use WackyStudio\Flatblog\Templates\TemplateRenderer;
 
@@ -42,9 +44,14 @@ class PostsBuilder implements BuilderContract
     private $config;
 
     private $slugify;
+    /**
+     * @var EventDispatcherInterface|null
+     */
+    private $events;
 
-    public function __construct(array $rawEntities, PostEntityFactory $postEntityFactory, TemplateRenderer $renderer, Config $config)
+    public function __construct(array $rawEntities, PostEntityFactory $postEntityFactory, TemplateRenderer $renderer, Config $config, ?EventDispatcherInterface $events = null)
     {
+        $this->events = $events;
         $this->rawrawEntities = $rawEntities;
         $this->postEntityFactory = $postEntityFactory;
         $this->renderer = $renderer;
@@ -140,7 +147,13 @@ class PostsBuilder implements BuilderContract
         if($this->posts == null)
         {
             $this->posts = collect($this->rawrawEntities)->transform(function (RawEntity $rawEntity) {
-                return $this->postEntityFactory->make($rawEntity);
+                $post = $this->postEntityFactory->make($rawEntity);
+
+                if ($this->events !== null) {
+                    $this->events->dispatch(new EntityDiscovered(EntityDiscovered::POST, $rawEntity->getPath(), '/'.$post->destination().'/'));
+                }
+
+                return $post;
             });
         }
 

@@ -2,8 +2,10 @@
 namespace WackyStudio\Flatblog\Templates;
 
 use Illuminate\Contracts\View\Factory as FactoryContract;
+use Psr\EventDispatcher\EventDispatcherInterface;
 use WackyStudio\Flatblog\Core\Config;
 use WackyStudio\Flatblog\Diagnostics\BuildDiagnostics;
+use WackyStudio\Flatblog\Events\PageRendered;
 
 class TemplateRenderer
 {
@@ -20,18 +22,35 @@ class TemplateRenderer
      * @var BuildDiagnostics|null
      */
     private $diagnostics;
+    /**
+     * @var EventDispatcherInterface|null
+     */
+    private $events;
 
-    public function __construct(FactoryContract $blade, Config $config, ?BuildDiagnostics $diagnostics = null)
+    public function __construct(FactoryContract $blade, Config $config, ?BuildDiagnostics $diagnostics = null, ?EventDispatcherInterface $events = null)
     {
         $this->blade = $blade;
         $this->config = $config;
         $this->diagnostics = $diagnostics;
+        $this->events = $events;
     }
 
     /**
-     * @param string|null $page The page being rendered, for build diagnostics.
+     * @param string|null $page The page being rendered (`about/`, `/` for the front page),
+     *                          for build diagnostics and the PageRendered event.
      */
     public function render($view, array $data, $page = null)
+    {
+        $html = $this->renderView($view, $data, $page);
+
+        if ($this->events !== null && $page !== null) {
+            $this->events->dispatch(PageRendered::forPage($page, $view));
+        }
+
+        return $html;
+    }
+
+    private function renderView($view, array $data, $page)
     {
         $data = $this->mixDataWithGlobalConfig($data);
 

@@ -104,8 +104,9 @@ class BuildDiagnosticsTest extends TestCase
         $this->assertSame("<h1>Page p1</h1>\n<p></p>\n<p>end</p>\n", $filesystem->read('build/p1/index.html'));
         $this->assertSame("<h1>Page tidy</h1>\n", $filesystem->read('build/tidy/index.html'));
 
+        $this->assertMatchesRegularExpression('/^Build finished · 8 files · \d+\.\d\d s$/m', $display);
         $this->assertStringContainsString(implode("\n", [
-            'Finished',
+            ' s',
             '',
             ' ! 3 site warnings (15 occurrences)',
             '',
@@ -129,7 +130,7 @@ class BuildDiagnosticsTest extends TestCase
         [$exitCode, $display] = $this->build($this->site(['tidy' => 'clean']));
 
         $this->assertSame(0, $exitCode);
-        $this->assertSame("Building...\nFinished\n", $display);
+        $this->assertMatchesRegularExpression('/\ABuilding\.\.\.\nBuild finished · 3 files · \d+\.\d\d s\n\z/', $display);
     }
 
     #[Test]
@@ -204,7 +205,7 @@ class BuildDiagnosticsTest extends TestCase
         $this->assertSame(1, $exitCode);
         $this->assertStringContainsString(' ! 3 site warnings (3 occurrences)', $display);
         $this->assertStringContainsString('Strict build failed: 3 site issues. build/ was not changed.', $display);
-        $this->assertStringNotContainsString('Finished', $display);
+        $this->assertStringNotContainsString('Build finished', $display);
         $this->assertSame('live page', $filesystem->read('build/p1/index.html'));
         $this->assertFalse($filesystem->has('build/tidy/index.html'));
         $this->assertFalse($filesystem->has('temp/build-manifest.json'));
@@ -218,7 +219,7 @@ class BuildDiagnosticsTest extends TestCase
         [$exitCode, $display] = $this->build($filesystem, OutputInterface::VERBOSITY_NORMAL, ['--strict' => true]);
 
         $this->assertSame(0, $exitCode);
-        $this->assertStringContainsString('Finished', $display);
+        $this->assertStringContainsString('Build finished · 3 files', $display);
         $this->assertSame("<h1>Page tidy</h1>\n", $filesystem->read('build/tidy/index.html'));
     }
 

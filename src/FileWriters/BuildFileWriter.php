@@ -2,6 +2,10 @@
 namespace WackyStudio\Flatblog\FileWriters;
 
 use League\Flysystem\Filesystem;
+use Psr\EventDispatcher\EventDispatcherInterface;
+use WackyStudio\Flatblog\Events\FileDeleted;
+use WackyStudio\Flatblog\Events\FileUnchanged;
+use WackyStudio\Flatblog\Events\FileWritten;
 use WackyStudio\Flatblog\Filesystem\Listing;
 use WackyStudio\Flatblog\Output\BuildOutput;
 use WackyStudio\Flatblog\Output\SourceFile;
@@ -30,10 +34,15 @@ class BuildFileWriter
      * @var Filesystem
      */
     private $filesystem;
+    /**
+     * @var EventDispatcherInterface|null
+     */
+    private $events;
 
-    public function __construct(Filesystem $filesystem)
+    public function __construct(Filesystem $filesystem, ?EventDispatcherInterface $events = null)
     {
         $this->filesystem = $filesystem;
+        $this->events = $events;
     }
 
     /**
@@ -96,11 +105,17 @@ class BuildFileWriter
 
         foreach ($plan['write'] as $path) {
             $this->writeStaged($this->buildPath($path), $files[$path]);
+            $this->dispatch(new FileWritten($path));
+        }
+
+        foreach ($plan['unchanged'] as $path) {
+            $this->dispatch(new FileUnchanged($path));
         }
 
         foreach ($plan['delete'] as $path) {
             $this->filesystem->delete($this->buildPath($path));
             $this->removeEmptyParents($path);
+            $this->dispatch(new FileDeleted($path));
         }
 
         ksort($plan['manifest'], SORT_STRING);
@@ -110,6 +125,13 @@ class BuildFileWriter
         ) . "\n");
 
         return $plan;
+    }
+
+    private function dispatch(object $event)
+    {
+        if ($this->events !== null) {
+            $this->events->dispatch($event);
+        }
     }
 
     /**
