@@ -172,13 +172,22 @@ Each wave is one branch off `modernize`, in its own worktree session. Thomas mer
   - Configure it to match Markdown Extra where sites rely on it (tables, footnotes, attributes, `markdown="1"`).
 - **Done when:** the declared diff has been reviewed by Thomas.
 
-### Wave 6: Safe builds and correct paths (B)
+### Wave 6: Safe builds and correct paths (B), runs right after Wave 2
+
+This wave fixes a problem sites hit today (Mix/Vite output deleted, workarounds in build scripts), so it is pulled forward to run directly after Wave 2. It needs Flysystem 3 from Wave 2.
 
 - **What:**
-  - Build into a staging directory and swap it in atomically. Remove stale files.
-    - The live `build/` is not touched until the whole build has succeeded.
-    - Kept assets (js, css, fonts, webmanifest) are carried over into the staging directory.
-    - If anything fails, `build/` stays exactly as it was.
+  - **Write only what changed, and own only what we wrote.** This replaces today's delete-everything-except-an-extension-list.
+    - Engine keeps a manifest of the files it wrote last time: `temp/build-manifest.json`, path → sha256.
+    - Every page, image and media file is first produced in memory or in a staging area. Nothing in `build/` is touched until the whole build has succeeded. If anything fails, `build/` stays exactly as it was.
+    - After success, these are the only changes to `build/`:
+      - files whose content changed (hash differs) are written
+      - new files are written
+      - files that were in the previous manifest but are no longer produced are deleted
+    - Files the engine didn't write are never deleted, whatever their extension. That covers Mix and Vite output (css, js, `.vite/manifest.json`, hashed images, source maps), `robots.txt`, `sitemap.xml` and fonts. The build order between Mix/Vite and flatblog stops mattering, and the `cp sitemap.xml/robots.txt` workarounds in site build scripts become unnecessary.
+    - Unchanged files keep their mtime. In watch mode (browserSync), only files that actually changed trigger a reload.
+    - **Migration:** when no manifest exists (the first build after upgrading), the files today's extension rule would delete count as engine-owned. That keeps the first build identical to the old behaviour.
+    - **Later, not in this wave:** skipping re-rendering of pages whose inputs didn't change. That needs dependency tracking (templates, `@import`, `file:`/`dir:`, cross-page lists).
   - `--strict`: if the build diagnostics (Wave 2) report any site warning, the build fails with exit code 1 and the summary.
     - Because of staging, a strict failure never removes the live site. The staging build works as the dry run, in one pass.
   - `--dry-run`: run the whole build against an in-memory filesystem (Flysystem 3), print the diagnostics, and write nothing.
