@@ -46,6 +46,8 @@ Everything lives **outside the repo** in `~/flatblog-golden/`. The repo is publi
 - `MediaFolderBuilder` is not recursive.
 - `BuildFileWriter::removeBuildFiles` deletes in place, so a failed build leaves a broken `build/`. Stale assets with kept extensions are never removed.
 - `PostMaker` writes only 5 of the 12 required keys, so a new post won't build.
+- `PostEntityFactory.php:81` does not slugify category links. A post in `æbler og øl` links to `/blog/æbler og øl`, but the category page is written to `/blog/aebler-og-oel`, so the link is dead. Found in Wave 0.
+- `MarkdownContentParser` (ParsedownExtra) HTML-escapes footnote bodies (`&lt;p&gt;…`). Wave 5 should fix this. Found in Wave 0.
 
 ## Waves
 
@@ -98,6 +100,8 @@ Each wave is one branch off `modernize`, in its own worktree session. Thomas mer
     - Templates only call `->date->format(...)`, so they need no changes. Danish month names through `translatedFormat` can come later as an opt-in.
   - Drop `selvinortiz/flux` and use a plain regex
 - **Already verified:** `@import(...)` is resolved before YAML parsing, and no corpus `settings.yml` has a bare value starting with `@`.
+- **Expected PHP-version diff:** a site template that emits a PHP warning prints the warning into the page. PHP 8 words warnings differently, so those pages may change. Attribute any such diff by building 0.2.3 on the new PHP, as described in the harness README.
+- **Container:** the `config` service relies on `\Pimple::share()`, which later Pimple versions removed. The replacement container must keep exactly one `Config` per container.
 - **Before planning:** run `composer why-not` to find versions that span both 7.4 and 8.x, so commit order can keep the suite runnable.
 - **Done when:**
   - The suite passes on `php84`, `php85` and `php86`, with no deprecation notices on 8.6.
