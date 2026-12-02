@@ -5,6 +5,7 @@ use WackyStudio\Flatblog\Builders\Builder;
 use WackyStudio\Flatblog\Core\Config;
 use WackyStudio\Flatblog\FileWriters\BuildFileWriter;
 use WackyStudio\Flatblog\Templates\TemplateRenderer;
+use PHPUnit\Framework\Attributes\Test;
 
 class BuilderTest extends TestCase
 {
@@ -14,21 +15,19 @@ class BuilderTest extends TestCase
      */
     private $fileSystem;
 
-    public function setUp()
+    protected function setUp(): void
     {
         parent::setUp();
         $this->fileSystem = $this->createVirtualFilesystemForPagesAndPosts();
 
     }
     
-    public function tearDown()
+    protected function tearDown(): void
     {
         parent::tearDown();
     }
     
-    /**
-    * @test
-    */
+    #[Test]
     public function it_runs_through_all_builders_and_builds_site()
     {
         $this->app->getContainer()[Filesystem::class] = function() {
@@ -62,9 +61,7 @@ class BuilderTest extends TestCase
         $this->assertTrue($this->fileSystem->has('build/images/aboutImage.jpg'));
     }
 
-    /**
-    *@test
-    */
+    #[Test]
     public function it_clears_build_dir_before_build()
     {
         $this->fileSystem->write('build/testClearing.txt', 'some content');

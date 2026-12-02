@@ -1,7 +1,7 @@
 <?php
 namespace WackyStudio\Flatblog\Entities;
 
-use Cake\Chronos\Chronos;
+use Carbon\CarbonImmutable;
 
 class RawEntity
 {
@@ -18,7 +18,7 @@ class RawEntity
     private $subDirs;
 
     /**
-     * @var Chronos
+     * @var CarbonImmutable
      */
     private $dateTime;
 
@@ -56,7 +56,7 @@ class RawEntity
     }
 
     /**
-     * @return Carbon
+     * @return CarbonImmutable
      */
     public function getDateTime()
     {

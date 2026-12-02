@@ -1,7 +1,7 @@
 <?php
 use duncan3dc\Laravel\BladeInstance;
-use League\Flysystem\Adapter\Local;
 use League\Flysystem\Filesystem;
+use League\Flysystem\Local\LocalFilesystemAdapter;
 use WackyStudio\Flatblog\Builders\Builder;
 use WackyStudio\Flatblog\Builders\ImageFolderBuilder;
 use WackyStudio\Flatblog\Builders\MediaFolderBuilder;
@@ -13,6 +13,9 @@ use WackyStudio\Flatblog\Commands\CreatePage;
 use WackyStudio\Flatblog\Commands\CreatePost;
 use WackyStudio\Flatblog\Commands\NewProject;
 use WackyStudio\Flatblog\Core\Config;
+use WackyStudio\Flatblog\Core\Container;
+use WackyStudio\Flatblog\Diagnostics\BuildDiagnostics;
+use WackyStudio\Flatblog\Diagnostics\DiagnosticsSummary;
 use WackyStudio\Flatblog\Factories\PageEntityFactory;
 use WackyStudio\Flatblog\Factories\PostEntityFactory;
 use WackyStudio\Flatblog\Factories\RawEntityFactory;
@@ -24,12 +27,25 @@ use WackyStudio\Flatblog\Parsers\MarkdownContentParser;
 use WackyStudio\Flatblog\Settings\SettingsImportsHandler;
 use WackyStudio\Flatblog\Settings\SettingsParser;
 use WackyStudio\Flatblog\Settings\SettingsReferencesHandler;
+use WackyStudio\Flatblog\Templates\LegacyBladeDirectives;
 use WackyStudio\Flatblog\Templates\TemplateRenderer;
 
-return [
+return function (Container $container) {
+    // Shared: one Config per application.
+    $container['config'] = function ($container) {
+        return new Config($container[Filesystem::class]);
+    };
+
+    // Shared: one collector for the whole build.
+    $container[BuildDiagnostics::class] = function ($container) {
+        return new BuildDiagnostics($container['CWD'], $container['CWD'] . '/temp');
+    };
+
+    // Everything else is rebuilt on every lookup.
+    $factories = [
     //configs
     'adapter' => function($container){
-        return new Local($container['CWD']);
+        return new LocalFilesystemAdapter($container['CWD']);
     },
 
     'contentParsers' => function($container){
@@ -37,10 +53,6 @@ return [
             'md' => MarkdownContentParser::class
         ];
     },
-
-    'config' => \Pimple::share(function($container){
-        return new Config($container[Filesystem::class]);
-    }),
 
     // App Core Dependencies
     Filesystem::class => function($container){
@@ -81,7 +93,7 @@ return [
 
     // Factories
     RawEntityFactory::class => function($container){
-      return new RawEntityFactory($container[Filesystem::class], $container[SettingsParser::class], $container[ContentParserManager::class]);
+      return new RawEntityFactory($container[Filesystem::class], $container[SettingsParser::class], $container[ContentParserManager::class], $container[BuildDiagnostics::class]);
     },
     PostEntityFactory::class => function($container){
         return new PostEntityFactory($container['config']);
@@ -113,12 +125,12 @@ return [
 
     // Templates
     TemplateRenderer::class => function($container){
-        return new TemplateRenderer($container[BladeInstance::class], $container['config']);
+        return new TemplateRenderer($container[BladeInstance::class], $container['config'], $container[BuildDiagnostics::class]);
     },
     BladeInstance::class => function($container){
         $viewPath = $container['CWD'] . '/resources/views';
         $cachePath = $container['CWD'] . '/temp';
-        return new BladeInstance($viewPath, $cachePath);
+        return new BladeInstance($viewPath, $cachePath, new LegacyBladeDirectives());
     },
 
 
@@ -135,6 +147,9 @@ return [
     NewProject::class => function(){
         return new NewProject;
     },
+    DiagnosticsSummary::class => function(){
+        return new DiagnosticsSummary;
+    },
 
     // File Makers
     PostMaker::class => function($container){
@@ -144,4 +159,9 @@ return [
         return new PageMaker($container[Filesystem::class]);
     }
 
-];
+    ];
+
+    foreach ($factories as $id => $factory) {
+        $container[$id] = $container->factory($factory);
+    }
+};

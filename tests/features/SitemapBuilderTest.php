@@ -4,12 +4,11 @@ use WackyStudio\Flatblog\Builders\SitemapBuilder;
 use WackyStudio\Flatblog\Factories\PageEntityFactory;
 use WackyStudio\Flatblog\Factories\PostEntityFactory;
 use WackyStudio\Flatblog\Factories\RawEntityFactory;
+use PHPUnit\Framework\Attributes\Test;
 
 class SitemapBuilderTest extends TestCase
 {
-    /**
-    *@test
-    */
+    #[Test]
     public function it_creates_sitemap_for_site()
     {
         $fileSystem = $this->createVirtualFilesystemForPagesAndPosts();
@@ -38,7 +37,7 @@ class SitemapBuilderTest extends TestCase
 
     }
 
-    /** @test */
+    #[Test]
     public function it_does_not_create_a_sitemap_if_config_explicitly_says_so()
     {
         $fileSystem = $this->createVirtualFilesystemForPagesAndPostsNoSitemap();

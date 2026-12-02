@@ -3,7 +3,6 @@
 namespace WackyStudio\Flatblog\Settings;
 
 use League\Flysystem\Filesystem;
-use SelvinOrtiz\Utils\Flux\Flux;
 use WackyStudio\Flatblog\Exceptions\ImportedFileInSettingsFileNotFound;
 use WackyStudio\Flatblog\Exceptions\SettingsFileNotFoundException;
 
@@ -32,10 +31,10 @@ class SettingsImportsHandler
         $contents = $this->filesystem->read($settingsFilePath);
 
 
-        $flux = Flux::getInstance()
-            ->find('@import(')->anything()->then(')')->ignoreCase()->oneLine();
+        // The pattern Flux built: find('@import(')->anything()->then(')')->ignoreCase()->oneLine()
+        $pattern = '/(@import\()(.*)(\))/i';
 
-        $result = preg_replace_callback($flux->getPattern(), function($item) use($folderPath){
+        $result = preg_replace_callback($pattern, function($item) use($folderPath){
 
             if(!$this->filesystem->has($folderPath . $item[2])){
                 throw new ImportedFileInSettingsFileNotFound($folderPath . $item[2]);

@@ -3,23 +3,22 @@ use League\Flysystem\Filesystem;
 use WackyStudio\Flatblog\Core\ApplicationFactory;
 use WackyStudio\Flatblog\Core\Config;
 use WackyStudio\Flatblog\Exceptions\NoValueMatchedGivenConfigKeysException;
+use PHPUnit\Framework\Attributes\Test;
 
 class ConfigTest extends TestCase
 {
 
-    public function setUp()
+    protected function setUp(): void
     {
         parent::setUp();
     }
 
-    public function tearDown()
+    protected function tearDown(): void
     {
         parent::tearDown();
     }
 
-    /**
-     * @test
-     */
+    #[Test]
     public function it_parses_config_file()
     {
         $fileSystem = $this->createVirtualFilesystemForPosts();
@@ -43,9 +42,7 @@ class ConfigTest extends TestCase
         ], $config->all());
     }
 
-    /**
-    *@test
-    */
+    #[Test]
     public function it_gets_config_values_by_dot_notations()
     {
         $fileSystem = $this->createVirtualFilesystemForPosts([
@@ -61,9 +58,7 @@ class ConfigTest extends TestCase
         $this->assertEquals('test', $config->get('parent.child.subChild.nested'));
     }
 
-    /**
-    *@test
-    */
+    #[Test]
     public function it_returns_null_if_no_value_are_found_for_keys()
     {
         $fileSystem = $this->createVirtualFilesystemForPosts([
@@ -79,9 +74,7 @@ class ConfigTest extends TestCase
         $this->assertNull($config->get('this.does.not.exits'));
     }
 
-    /**
-     * @test
-     */
+    #[Test]
     public function it_does_not_share_values_between_instances_with_different_filesystems()
     {
         $first = new Config($this->createVirtualFilesystemForPosts([
@@ -95,9 +88,7 @@ class ConfigTest extends TestCase
         $this->assertEquals('news', $second->get('posts.prefix'));
     }
 
-    /**
-     * @test
-     */
+    #[Test]
     public function it_is_registered_once_per_container_with_parsed_config_file()
     {
         $fileSystem = $this->createVirtualFilesystemForPosts();
@@ -112,9 +103,7 @@ class ConfigTest extends TestCase
         $this->assertEquals('blog', $config->get('posts.prefix'));
     }
 
-    /**
-     * @test
-     */
+    #[Test]
     public function it_does_not_share_config_between_containers()
     {
         $firstApp = (new ApplicationFactory(require(__DIR__ . '/../../../src/dependencies.php')))->boot();

@@ -3,23 +3,22 @@ use WackyStudio\Flatblog\File;
 use WackyStudio\Flatblog\Parsers\ContentParserManager;
 use WackyStudio\Flatblog\Tests\Doubles\FakeAdditionalParser;
 use WackyStudio\Flatblog\Tests\Doubles\FakeParser;
+use PHPUnit\Framework\Attributes\Test;
 
 class ContentParserManagerTest extends TestCase
 {
 
-    public function setUp()
+    protected function setUp(): void
     {
         parent::setUp();
     }
 
-    public function tearDown()
+    protected function tearDown(): void
     {
         parent::tearDown();
     }
 
-    /**
-     * @test
-     */
+    #[Test]
     public function it_goes_through_settings_array_and_send_files_through_content_parsers()
     {
         $fileSystem = $this->createVirtualFilesystemForPosts();
@@ -32,9 +31,9 @@ class ContentParserManagerTest extends TestCase
         $settingsFile = [
             'title'   => ' Do you really need a backend for that?',
             'summary' => 'This is a summary',
-            'image'   =>  new File('posts/Back end/do-you-really-need-a-backend-for-that', time(), 100, 'Backend', 'someimage.jpg', 'jpg',
+            'image'   =>  new File('posts/Back end/do-you-really-need-a-backend-for-that/someimage.jpg', time(), 100, 'Backend', 'someimage.jpg', 'jpg',
                 'someimage'),
-            'content' =>  new File('posts/Back end/do-you-really-need-a-backend-for-that', time(), 100, 'Backend', 'content.md', 'md',
+            'content' =>  new File('posts/Back end/do-you-really-need-a-backend-for-that/content.md', time(), 100, 'Backend', 'content.md', 'md',
                 'content'),
         ];
 
@@ -44,9 +43,7 @@ class ContentParserManagerTest extends TestCase
         $this->assertEquals($parsedSettings['content'], 'faked');
     }
 
-    /**
-     *@test
-     */
+    #[Test]
     public function it_supports_multiple_parsers_for_same_file_extension()
     {
         $fileSystem = $this->createVirtualFilesystemForPosts();
@@ -68,9 +65,9 @@ class ContentParserManagerTest extends TestCase
         $settingsFile = [
             'title'   => ' Do you really need a backend for that?',
             'summary' => 'This is a summary',
-            'image'   =>  new File('posts/Back end/do-you-really-need-a-backend-for-that', time(), 100, 'Backend', 'someimage.jpg', 'jpg',
+            'image'   =>  new File('posts/Back end/do-you-really-need-a-backend-for-that/someimage.jpg', time(), 100, 'Backend', 'someimage.jpg', 'jpg',
                 'someimage'),
-            'content' =>  new File('posts/Back end/do-you-really-need-a-backend-for-that', time(), 100, 'Backend', 'content.md', 'md',
+            'content' =>  new File('posts/Back end/do-you-really-need-a-backend-for-that/content.md', time(), 100, 'Backend', 'content.md', 'md',
                 'content'),
         ];
 
@@ -81,9 +78,7 @@ class ContentParserManagerTest extends TestCase
         $this->assertEquals($parsedSettings['content'], 'faked again');
     }
     
-    /**
-    *@test
-    */
+    #[Test]
     public function it_goes_through_settings_array_recursively_and_send_files_through_content_parsers()
     {
         $fileSystem = $this->createVirtualFilesystemForPages([
@@ -100,10 +95,10 @@ class ContentParserManagerTest extends TestCase
         $settingsFile = [
             'banner' => [
                 'text' => [
-                    'header' =>  new File('pages/about/banner', time(), 100, 'banner', 'header.md', 'md', 'header'),
-                    'subHeader' => new File('pages/about/banner', time(), 100, 'banner', 'subheader.md', 'md', 'subheader'),
+                    'header' =>  new File('pages/about/banner/header.md', time(), 100, 'banner', 'header.md', 'md', 'header'),
+                    'subHeader' => new File('pages/about/banner/subheader.md', time(), 100, 'banner', 'subheader.md', 'md', 'subheader'),
                 ],
-                'someOtherField' => new File('pages/about/banner', time(), 100, 'banner', 'otherField.md', 'md', 'otherField'),
+                'someOtherField' => new File('pages/about/banner/otherField.md', time(), 100, 'banner', 'otherField.md', 'md', 'otherField'),
             ]
         ];
 

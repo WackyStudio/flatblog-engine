@@ -1,7 +1,7 @@
 <?php
 namespace WackyStudio\Flatblog;
 
-use Cake\Chronos\Chronos;
+use Carbon\CarbonImmutable;
 
 
 class File
@@ -13,7 +13,7 @@ class File
     private $path;
 
     /**
-     * @var Chronos
+     * @var CarbonImmutable
      */
     private $timestamp;
 
@@ -45,7 +45,7 @@ class File
     public function __construct($path, $timestamp, $size, $dirname, $basename, $extension, $filename)
     {
         $this->path = $path;
-        $this->timestamp = Chronos::createFromTimestamp($timestamp);
+        $this->timestamp = CarbonImmutable::createFromTimestamp($timestamp, date_default_timezone_get());
         $this->size = $size;
         $this->dirname = $dirname;
         $this->basename = $basename;
@@ -62,7 +62,7 @@ class File
     }
 
     /**
-     * @return Carbon
+     * @return CarbonImmutable
      */
     public function getTimestamp()
     {

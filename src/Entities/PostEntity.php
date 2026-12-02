@@ -1,7 +1,7 @@
 <?php
 namespace WackyStudio\Flatblog\Entities;
 
-use Cake\Chronos\Chronos;
+use Carbon\CarbonImmutable;
 use WackyStudio\Flatblog\Contracts\BuildDestinationContract;
 
 class PostEntity implements BuildDestinationContract
@@ -13,7 +13,7 @@ class PostEntity implements BuildDestinationContract
     public $title;
 
     /**
-     * @var Chronos
+     * @var CarbonImmutable
      */
     public $date;
 
@@ -58,7 +58,7 @@ class PostEntity implements BuildDestinationContract
     public $slugTitle;
 
 
-    public function __construct($title, Chronos $date, $category = null, $categoryLink, $summary, $content, $image, $destination, $alt, $featured_post, $seo_title, $seo_description, $seo_keywords, $fb_url, $header_image, $thumbnail, $relations, $slugTitle)
+    public function __construct($title, CarbonImmutable $date, $category, $categoryLink, $summary, $content, $image, $destination, $alt, $featured_post, $seo_title, $seo_description, $seo_keywords, $fb_url, $header_image, $thumbnail, $relations, $slugTitle)
     {
         $this->title = $title;
         $this->date = $date;

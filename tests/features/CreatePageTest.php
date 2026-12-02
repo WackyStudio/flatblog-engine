@@ -3,10 +3,11 @@ use League\Flysystem\Filesystem;
 use Symfony\Component\Console\Output\OutputInterface;
 use WackyStudio\Flatblog\Commands\CreatePage;
 use WackyStudio\Flatblog\Makers\PageMaker;
+use PHPUnit\Framework\Attributes\Test;
 
 class CreatePageTest extends TestCase
 {
-    /** @test */
+    #[Test]
     public function it_creates_a_new_page()
     {
         $fileSystem = $this->createVirtualFilesystemForPages();

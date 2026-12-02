@@ -1,9 +1,10 @@
 <?php
 namespace WackyStudio\Flatblog\Makers;
 
-use Cake\Chronos\Chronos;
+use Carbon\CarbonImmutable;
 use Illuminate\Support\Str;
 use League\Flysystem\Filesystem;
+use League\Flysystem\UnableToWriteFile;
 use Symfony\Component\Yaml\Yaml;
 use WackyStudio\Flatblog\Exceptions\CannotFindPostsException;
 
@@ -37,14 +38,27 @@ class PostMaker
         $path->push(Str::slug($name));
         $path = $path->implode('/');
 
-        $this->filesystem->write($path . '/settings.yml', Yaml::dump([
+        $this->writeNewFile($path . '/settings.yml', Yaml::dump([
             'title' => $name,
             'summary' => 'Create your post summary here...',
             'image' => 'Give a path to your post image here, like images/image.jpg',
             'content' => 'file:content.md',
-            'date' => Chronos::now()->format('Y-m-d')
+            'date' => CarbonImmutable::now()->format('Y-m-d')
         ]));
 
-        $this->filesystem->write($path . '/content.md', 'Post Contents');
+        $this->writeNewFile($path . '/content.md', 'Post Contents');
+    }
+
+    /**
+     * Flysystem 1's write() refused to overwrite; Flysystem 3's doesn't.
+     */
+    private function writeNewFile($path, $contents)
+    {
+        if($this->filesystem->fileExists($path))
+        {
+            throw UnableToWriteFile::atLocation($path, 'File already exists');
+        }
+
+        $this->filesystem->write($path, $contents);
     }
 }

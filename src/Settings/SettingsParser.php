@@ -2,7 +2,6 @@
 namespace WackyStudio\Flatblog\Settings;
 
 use League\Flysystem\Filesystem;
-use Symfony\Component\Yaml\Yaml;
 use WackyStudio\Flatblog\Exceptions\SettingsFileNotFoundException;
 
 class SettingsParser
@@ -51,7 +50,7 @@ class SettingsParser
             $fileOrFileContents = $this->filesystem->read($fileOrFileContents);
         }
 
-        return Yaml::parse($fileOrFileContents);
+        return LegacyYaml::parse($fileOrFileContents);
     }
 
     public function getPathForSettingsFile($file)

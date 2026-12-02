@@ -1,11 +1,12 @@
 <?php
 use League\Flysystem\Filesystem;
 use WackyStudio\Flatblog\Builders\MediaFolderBuilder;
+use PHPUnit\Framework\Attributes\Test;
 
 class MediaFolderBuilderTest extends TestCase
 {
 
-    /** @test */
+    #[Test]
     public function it_copies_content_media_folder_in_project_root_into_media_folder_in_build_folder()
     {
         $fileSystem = $this->createVirtualFilesystemForPagesPostsAndMedia();
@@ -23,9 +24,7 @@ class MediaFolderBuilderTest extends TestCase
 
     }
 
-    /**
-     * @test
-     */
+    #[Test]
     public function it_respects_if_no_media_folder_is_present_in_project_root()
     {
         $fileSystem = $this->createVirtualFilesystemForPagesAndPosts();
@@ -35,6 +34,8 @@ class MediaFolderBuilderTest extends TestCase
 
         $builder = new MediaFolderBuilder($fileSystem);
         $builder->build();
+
+        $this->assertFalse($fileSystem->has('build/media'));
     }
 
 }

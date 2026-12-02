@@ -91,7 +91,7 @@ class PostsBuilder implements BuilderContract
         });
 
         return $posts->flatMap(function (PostEntity $postEntity) {
-            return [$postEntity->destination() => $this->renderer->render($this->templates['single'], ['post' => $postEntity])];
+            return [$postEntity->destination() => $this->renderer->render($this->templates['single'], ['post' => $postEntity], $postEntity->destination().'/')];
         });
     }
 
@@ -117,7 +117,8 @@ class PostsBuilder implements BuilderContract
             $item->sortByDesc(function (PostEntity $postEntity) {
                 return $postEntity->date->toDateString();
             });
-            return $this->renderer->render($this->templates['single-category'], ['category' => $key, 'posts'=>$item, 'categories' => $this->buildCategoryList()]);
+            $page = $this->getPostPrefix().'/'.$this->slugify->slugify($key).'/';
+            return $this->renderer->render($this->templates['single-category'], ['category' => $key, 'posts'=>$item, 'categories' => $this->buildCategoryList()], $page);
         })->flatMap(function($posts, $categoryName){
             $prefix = $this->getPostPrefix();
             return [$prefix.'/'.$this->slugify->slugify($categoryName) => $posts];
@@ -131,7 +132,7 @@ class PostsBuilder implements BuilderContract
         $categories = $this->buildCategoryList();
         $prefix = $this->getPostPrefix();
 
-        return [$prefix.'/categories' => $this->renderer->render($this->templates['all-categories'], ['categories'=>$categories])];
+        return [$prefix.'/categories' => $this->renderer->render($this->templates['all-categories'], ['categories'=>$categories], $prefix.'/categories/')];
     }
 
     private function getPosts()
@@ -155,7 +156,7 @@ class PostsBuilder implements BuilderContract
     {
         $prefix = $this->getPostPrefix();
 
-        return [$prefix => $this->renderer->render($this->templates['all-posts'], ['posts' => $posts, 'categories' => $this->buildCategoryList()])];
+        return [$prefix => $this->renderer->render($this->templates['all-posts'], ['posts' => $posts, 'categories' => $this->buildCategoryList()], $prefix.'/')];
     }
 
     /**
@@ -175,10 +176,10 @@ class PostsBuilder implements BuilderContract
 
             if($pageNumber == 1)
             {
-                return [$prefix => $this->renderer->render($this->templates['all-posts'], ['posts' => $posts, 'currentPage' => $pageNumber, 'totalPages' => $totalPages, 'categories' => $this->buildCategoryList()])];
+                return [$prefix => $this->renderer->render($this->templates['all-posts'], ['posts' => $posts, 'currentPage' => $pageNumber, 'totalPages' => $totalPages, 'categories' => $this->buildCategoryList()], $prefix.'/')];
             }
 
-            return  [$prefix."/page/{$pageNumber}" => $this->renderer->render($this->templates['all-posts'], ['posts' => $posts, 'currentPage' => $pageNumber, 'totalPages' => $totalPages])];
+            return  [$prefix."/page/{$pageNumber}" => $this->renderer->render($this->templates['all-posts'], ['posts' => $posts, 'currentPage' => $pageNumber, 'totalPages' => $totalPages], $prefix."/page/{$pageNumber}/")];
         })->toArray();
     }
 

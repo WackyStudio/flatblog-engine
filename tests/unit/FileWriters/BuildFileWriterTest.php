@@ -1,23 +1,22 @@
 <?php
 use WackyStudio\Flatblog\Exceptions\KeyMissingInFileArrayException;
 use WackyStudio\Flatblog\FileWriters\BuildFileWriter;
+use PHPUnit\Framework\Attributes\Test;
 
 class BuildFileWriterTest extends TestCase
 {
 
-    public function setUp()
+    protected function setUp(): void
     {
         parent::setUp();
     }
     
-    public function tearDown()
+    protected function tearDown(): void
     {
         parent::tearDown();
     }
     
-    /**
-    *@test
-    */
+    #[Test]
     public function it_writes_contents_into_single_file_and_puts_it_into_directory_structure_to_match_given_url()
     {
         $fileSystem = $this->createVirtualFilesystemForPages();
@@ -31,9 +30,7 @@ class BuildFileWriterTest extends TestCase
         $this->assertEquals($fileSystem->read('build/about/index.html'), $content);
     }
 
-    /**
-    *@test
-    */
+    #[Test]
     public function it_writes_contents_of_each_entity_in_array_of_multiple_files_and_puts_each_into_directory_structure_matching_its_url()
     {
         $fileSystem = $this->createVirtualFilesystemForPages();
@@ -54,9 +51,7 @@ class BuildFileWriterTest extends TestCase
         $this->assertEquals($fileSystem->read('build/blog/backend/publier-rocks-the-most/index.html'), '<h1>Publier</h1>');
     }
 
-    /**
-    *@test
-    */
+    #[Test]
     public function it_throws_exception_if_no_url_is_given_as_key_in_array_for_multiple_files()
     {
         $fileSystem = $this->createVirtualFilesystemForPages();
@@ -78,9 +73,7 @@ class BuildFileWriterTest extends TestCase
         $this->fail('No exception for missing key, was thrown');
     }
 
-    /**
-    *@test
-    */
+    #[Test]
     public function it_supports_writing_pages_at_root_like_frontpages()
     {
         $fileSystem = $this->createVirtualFilesystemForPages();
@@ -95,9 +88,7 @@ class BuildFileWriterTest extends TestCase
         $this->assertEquals($fileSystem->read('build/index.html'), '<h1>Frontpage</h1>');
     }
 
-    /**
-    *@test
-    */
+    #[Test]
     public function it_removes_build_folder()
     {
         $fileSystem = $this->createVirtualFilesystemForPages();

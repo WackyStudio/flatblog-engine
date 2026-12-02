@@ -5,23 +5,22 @@ use WackyStudio\Flatblog\Builders\PagesBuilder;
 use WackyStudio\Flatblog\Factories\PageEntityFactory;
 use WackyStudio\Flatblog\Factories\RawEntityFactory;
 use WackyStudio\Flatblog\Templates\TemplateRenderer;
+use PHPUnit\Framework\Attributes\Test;
 
 class PagesBuilderTest extends TestCase
 {
 
-    public function setUp()
+    protected function setUp(): void
     {
         parent::setUp();
     }
     
-    public function tearDown()
+    protected function tearDown(): void
     {
         parent::tearDown();
     }
     
-    /**
-    *@test
-    */
+    #[Test]
     public function it_builds_pages()
     {
         $fileSystem = $this->createVirtualFilesystemForPages();
@@ -47,9 +46,7 @@ class PagesBuilderTest extends TestCase
         $this->assertEquals($expectedContent, $pages['about']);
     }
 
-    /**
-    *@test
-    */
+    #[Test]
     public function it_builds_subpages()
     {
         $fileSystem = $this->createVirtualFilesystemForPages();
@@ -76,9 +73,7 @@ class PagesBuilderTest extends TestCase
         $this->assertEquals($expectedContent, $pages['parent/child/second-child']);
     }
 
-    /**
-    *@test
-    */
+    #[Test]
     public function it_builds_a_frontpage()
     {
         $fileSystem = $this->createVirtualFilesystemForPages();

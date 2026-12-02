@@ -1,7 +1,7 @@
 <?php
 namespace WackyStudio\Flatblog\Builders;
 
-use Interop\Container\ContainerInterface;
+use Psr\Container\ContainerInterface;
 use WackyStudio\Flatblog\FileWriters\BuildFileWriter;
 
 class Builder

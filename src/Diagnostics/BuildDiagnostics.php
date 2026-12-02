@@ -1,0 +1,138 @@
+<?php
+namespace WackyStudio\Flatblog\Diagnostics;
+
+/**
+ * Collects PHP warnings, notices and deprecations raised while content is
+ * parsed and templates are rendered, so they never end up in the output.
+ *
+ * The error handler returns true, which stops PHP from printing the message
+ * and changes nothing else: execution continues exactly as it would have.
+ * Exceptions and fatal errors are not touched.
+ */
+class BuildDiagnostics
+{
+    /**
+     * @var string Site root, used to tell site files from engine and vendor files.
+     */
+    private $siteRoot;
+
+    /**
+     * @var string Where Blade writes compiled views.
+     */
+    private $compiledViewPath;
+
+    /**
+     * @var string[] Pages or entities being built, innermost last.
+     */
+    private $building = [];
+
+    /**
+     * @var array[] Grouped entries, keyed by severity, message and location.
+     */
+    private $entries = [];
+
+    /**
+     * @var array<string, string|null> Compiled view => source template.
+     */
+    private $sourceTemplates = [];
+
+    public function __construct(string $siteRoot, string $compiledViewPath)
+    {
+        $this->siteRoot = rtrim($siteRoot, '/');
+        $this->compiledViewPath = rtrim($compiledViewPath, '/');
+    }
+
+    /**
+     * Run $work with the collecting error handler, recording $page as what is being built.
+     */
+    public function during(string $page, callable $work)
+    {
+        $this->building[] = $page;
+        set_error_handler([$this, 'handle']);
+
+        try {
+            return $work();
+        } finally {
+            restore_error_handler();
+            array_pop($this->building);
+        }
+    }
+
+    /**
+     * @internal The error handler installed by during().
+     */
+    public function handle(int $severity, string $message, string $file = '', int $line = 0): bool
+    {
+        // Silenced with @, or below error_reporting: let PHP ignore it as usual.
+        if (!(error_reporting() & $severity)) {
+            return false;
+        }
+
+        $template = $this->sourceTemplate($file);
+        $location = $template ?? $this->relative($file) . ':' . $line;
+        $key = $severity . "\0" . $message . "\0" . $location;
+
+        if (!isset($this->entries[$key])) {
+            $this->entries[$key] = [
+                'severity' => $severity,
+                'message' => $message,
+                'location' => $location,
+                'site' => $template !== null || $this->isSiteFile($file),
+                'count' => 0,
+                'pages' => [],
+            ];
+        }
+
+        $this->entries[$key]['count']++;
+        $page = end($this->building);
+
+        if ($page !== false && !in_array($page, $this->entries[$key]['pages'], true)) {
+            $this->entries[$key]['pages'][] = $page;
+        }
+
+        return true;
+    }
+
+    /**
+     * @return array[] Each with severity, message, location, site (bool), count and pages, in the order first seen.
+     */
+    public function entries(): array
+    {
+        return array_values($this->entries);
+    }
+
+    public function isClean(): bool
+    {
+        return $this->entries === [];
+    }
+
+    /**
+     * Blade ends every compiled view with `<?php /**PATH <source> ENDPATH**\/ ?>`.
+     */
+    private function sourceTemplate(string $file)
+    {
+        if (strpos($file, $this->compiledViewPath . '/') !== 0) {
+            return null;
+        }
+
+        if (!array_key_exists($file, $this->sourceTemplates)) {
+            $compiled = is_file($file) ? file_get_contents($file) : '';
+            $this->sourceTemplates[$file] = preg_match('#/\*\*PATH (.*) ENDPATH\*\*/ \?>\s*$#s', $compiled, $match)
+                ? $this->relative($match[1])
+                : null;
+        }
+
+        return $this->sourceTemplates[$file];
+    }
+
+    private function isSiteFile(string $file): bool
+    {
+        return strpos($file, $this->siteRoot . '/') === 0
+            && strpos($file, $this->siteRoot . '/vendor/') !== 0;
+    }
+
+    private function relative(string $file): string
+    {
+        return strpos($file, $this->siteRoot . '/') === 0 ? substr($file, strlen($this->siteRoot) + 1) : $file;
+    }
+}

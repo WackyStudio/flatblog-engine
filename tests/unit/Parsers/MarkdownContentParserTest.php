@@ -1,12 +1,11 @@
 <?php
 use WackyStudio\Flatblog\Parsers\MarkdownContentParser;
+use PHPUnit\Framework\Attributes\Test;
 
 class MarkdownContentParserTest extends TestCase
 {
 
-    /**
-    * @test
-    */
+    #[Test]
     public function it_parses_markdown_content()
     {
         $source = '## test';

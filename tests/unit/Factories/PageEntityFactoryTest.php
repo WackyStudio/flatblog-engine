@@ -1,29 +1,28 @@
 <?php
 
-use Cake\Chronos\Chronos;
+use Carbon\CarbonImmutable;
 use WackyStudio\Flatblog\Entities\RawEntity;
 use WackyStudio\Flatblog\Exceptions\PageIsMissingTemplateException;
 use WackyStudio\Flatblog\Factories\PageEntityFactory;
+use PHPUnit\Framework\Attributes\Test;
 
-class PageEntityFactoryTest extends PHPUnit_Framework_TestCase
+class PageEntityFactoryTest extends PHPUnit\Framework\TestCase
 {
 
-    public function setUp()
+    protected function setUp(): void
     {
         parent::setUp();
     }
     
-    public function tearDown()
+    protected function tearDown(): void
     {
         parent::tearDown();
     }
     
-    /**
-    *@test
-    */
+    #[Test]
     public function it_makes_a_page_entity_from_a_raw_entity()
     {
-        $dateTime = Chronos::now();
+        $dateTime = CarbonImmutable::now();
         $factory = new PageEntityFactory;
         $rawEntity = new RawEntity('pages/about',
             [
@@ -42,12 +41,10 @@ class PageEntityFactoryTest extends PHPUnit_Framework_TestCase
         $this->assertEquals('it is magic', $pageEntity->someMagicProp);
     }
     
-    /**
-    *@test
-    */
+    #[Test]
     public function it_throws_missing_template_if_template_is_missing_from_settings()
     {
-        $dateTime = Chronos::now();
+        $dateTime = CarbonImmutable::now();
         $factory = new PageEntityFactory;
         $rawEntity = new RawEntity('pages/about',
             [

@@ -4,23 +4,22 @@ use WackyStudio\Flatblog\Exceptions\FileReferencedInSettingsNotFoundException;
 use WackyStudio\Flatblog\File;
 use WackyStudio\Flatblog\Parsers\ParserManager;
 use WackyStudio\Flatblog\Settings\SettingsReferencesHandler;
+use PHPUnit\Framework\Attributes\Test;
 
 class SettingsReferencesHandlerTest extends TestCase
 {
 
-    public function setUp()
+    protected function setUp(): void
     {
         parent::setUp();
     }
     
-    public function tearDown()
+    protected function tearDown(): void
     {
         parent::tearDown();
     }
     
-    /**
-    *@test
-    */
+    #[Test]
     public function it_goes_through_settings_array_to_find_references_to_files()
     {
         $fileSystem = $this->createVirtualFilesystemForPosts();
@@ -36,9 +35,7 @@ class SettingsReferencesHandlerTest extends TestCase
 
     }
 
-    /**
-    *@test
-    */
+    #[Test]
     public function it_goes_through_settings_array_recursively_to_find_references_to_files()
     {
         $fileSystem = $this->createVirtualFilesystemForPages([
@@ -71,9 +68,7 @@ class SettingsReferencesHandlerTest extends TestCase
         $this->assertInstanceOf(File::class, $settingsWithParsedFileReferences['banner']['someOtherField']);
     }
 
-    /**
-    *@test
-    */
+    #[Test]
     public function it_goes_through_settings_array_to_find_references_to_directories()
     {
         $fileSystem = $this->createVirtualFilesystemForPages();
@@ -92,9 +87,7 @@ class SettingsReferencesHandlerTest extends TestCase
         $this->assertInstanceOf(File::class, $settingsWithParsedDirReferences['sections']['test2']);
     }
 
-    /**
-    *@test
-    */
+    #[Test]
     public function it_goes_through_settings_array_recursively_to_find_references_to_directories()
     {
         $fileSystem = $this->createVirtualFilesystemForPages([
@@ -138,9 +131,7 @@ class SettingsReferencesHandlerTest extends TestCase
 
     }
     
-    /**
-    *@test
-    */
+    #[Test]
     public function it_throws_exception_if_a_reference_to_a_file_cannot_be_found()
     {
         $fileSystem = $this->createVirtualFilesystemForPosts([
@@ -162,9 +153,7 @@ class SettingsReferencesHandlerTest extends TestCase
         $this->fail('An exception for missing file, was not thrown');
     }
     
-    /**
-    *@test
-    */
+    #[Test]
     public function it_throws_exception_if_a_reference_to_a_directory_cannot_be_found()
     {
         $fileSystem = $this->createVirtualFilesystemForPages();
@@ -186,7 +175,7 @@ class SettingsReferencesHandlerTest extends TestCase
         $this->fail('An exception for missing directory, was not thrown');
     }
 
-    /** @test */
+    #[Test]
     public function it_can_handle_a_null_reference_and_converts_this_to_an_empty_string()
     {
         $fileSystem = $this->createVirtualFilesystemForPosts();

@@ -1,6 +1,6 @@
 <?php
 
-use Cake\Chronos\Chronos;
+use Carbon\CarbonImmutable;
 use Mockery\Mock;
 use WackyStudio\Flatblog\Core\Config;
 use WackyStudio\Flatblog\Entities\RawEntity;
@@ -13,6 +13,7 @@ use WackyStudio\Flatblog\Exceptions\PostIsMissingTitleException;
 use WackyStudio\Flatblog\Factories\PostEntityFactory;
 use WackyStudio\Flatblog\File;
 use WackyStudio\Flatblog\Parsers\ParserManager;
+use PHPUnit\Framework\Attributes\Test;
 
 class PostEntityFactoryTest extends TestCase
 {
@@ -22,7 +23,7 @@ class PostEntityFactoryTest extends TestCase
      */
     private $config;
 
-    public function setUp()
+    protected function setUp(): void
     {
         parent::setUp();
 
@@ -43,19 +44,17 @@ class PostEntityFactoryTest extends TestCase
                      ->andReturnNull();
     }
 
-    public function tearDown()
+    protected function tearDown(): void
     {
         parent::tearDown();
     }
 
-    /**
-     * @test
-     */
+    #[Test]
     public function it_makes_a_post_entity_from_a_raw_entity_with_posts_prefix()
     {
         $this->mockConfigWithPostPrefix();
 
-        $dateTime = Chronos::now();
+        $dateTime = CarbonImmutable::now();
         $factory = new PostEntityFactory($this->config);
         $rawEntity = new RawEntity('posts/subject/test',
             [
@@ -85,14 +84,12 @@ class PostEntityFactoryTest extends TestCase
 
     }
 
-    /**
-    *@test
-    */
+    #[Test]
     public function it_makes_a_post_entity_from_a_raw_entity_without_posts_prefix()
     {
         $this->mockConfigWithoutPostPrefix();
 
-        $dateTime = Chronos::now();
+        $dateTime = CarbonImmutable::now();
         $factory = new PostEntityFactory($this->config);
         $rawEntity = new RawEntity('posts/subject/test',
             [
@@ -121,14 +118,12 @@ class PostEntityFactoryTest extends TestCase
         $this->assertEquals('subject', $postEntity->categoryLink);
     }
 
-    /**
-    *@test
-    */
+    #[Test]
     public function it_throws_a_missing_post_title_exception_if_title_is_missing()
     {
         $this->mockConfigWithPostPrefix();
 
-        $dateTime = Chronos::now();
+        $dateTime = CarbonImmutable::now();
         $factory = new PostEntityFactory($this->config);;
         $rawEntity = new RawEntity('posts/subject/test',
             [
@@ -147,14 +142,12 @@ class PostEntityFactoryTest extends TestCase
         $this->fail('An exception for missing title was not thrown!');
     }
 
-    /**
-    *@test
-    */
+    #[Test]
     public function it_throws_an_exception_if_summary_is_missing()
     {
         $this->mockConfigWithPostPrefix();
 
-        $dateTime = Chronos::now();
+        $dateTime = CarbonImmutable::now();
         $factory = new PostEntityFactory($this->config);;
         $rawEntity = new RawEntity('posts/subject/test',
             [
@@ -173,14 +166,12 @@ class PostEntityFactoryTest extends TestCase
         $this->fail('An exception for missing summary was not thrown');
     }
 
-    /**
-    *@test
-    */
+    #[Test]
     public function it_throws_an_exception_if_content_is_missing()
     {
         $this->mockConfigWithPostPrefix();
 
-        $dateTime = Chronos::now();
+        $dateTime = CarbonImmutable::now();
         $factory = new PostEntityFactory($this->config);;
         $rawEntity = new RawEntity('posts/subject/test',
             [
@@ -200,14 +191,12 @@ class PostEntityFactoryTest extends TestCase
         $this->fail('An exception for missing content was not thrown');
     }
 
-    /**
-    *@test
-    */
+    #[Test]
     public function it_throws_an_exception_if_image_is_missing()
     {
         $this->mockConfigWithPostPrefix();
 
-        $dateTime = Chronos::now();
+        $dateTime = CarbonImmutable::now();
         $factory = new PostEntityFactory($this->config);;
         $rawEntity = new RawEntity('posts/subject/test',
             [
@@ -225,14 +214,12 @@ class PostEntityFactoryTest extends TestCase
         $this->fail('An exception for missing image was not thrown');
     }
 
-    /**
-    *@test
-    */
+    #[Test]
     public function it_takes_date_from_post_settings_if_it_is_available()
     {
         $this->mockConfigWithPostPrefix();
 
-        $dateTime = Chronos::parse('2015-01-05');
+        $dateTime = CarbonImmutable::parse('2015-01-05');
         $factory = new PostEntityFactory($this->config);;
         $rawEntity = new RawEntity('posts/subject/test',
             [
@@ -257,19 +244,17 @@ class PostEntityFactoryTest extends TestCase
 
         $this->assertEquals('Test', $postEntity->title);
         $this->assertNotEquals($dateTime, $postEntity->date);
-        $this->assertEquals(Chronos::parse('2015-01-06'), $postEntity->date);
+        $this->assertEquals(CarbonImmutable::parse('2015-01-06'), $postEntity->date);
         $this->assertEquals('Subject', $postEntity->category);
         $this->assertEquals('blog/subject/test', $postEntity->destination());
         $this->assertEquals('blog/subject', $postEntity->categoryLink);
     }
 
-    /**
-    *@test
-    */
+    #[Test]
     public function it_throws_exception_if_date_given_in_settings_is_not_correct()
     {
         $this->mockConfigWithPostPrefix();
-        $dateTime = Chronos::parse('2015-01-05');
+        $dateTime = CarbonImmutable::parse('2015-01-05');
         $factory = new PostEntityFactory($this->config);;
         $rawEntity = new RawEntity('posts/subject/test',
             [
@@ -301,13 +286,11 @@ class PostEntityFactoryTest extends TestCase
     }
 
 
-    /**
-     *@test
-     */
+    #[Test]
     public function it_throws_exception_if_relations_given_in_settings_is_not_correct()
     {
         $this->mockConfigWithPostPrefix();
-        $dateTime = Chronos::parse('2015-01-05');
+        $dateTime = CarbonImmutable::parse('2015-01-05');
         $factory = new PostEntityFactory($this->config);;
         $rawEntity = new RawEntity('posts/subject/test',
             [

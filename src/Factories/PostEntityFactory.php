@@ -3,8 +3,9 @@ namespace WackyStudio\Flatblog\Factories;
 
 use Ausi\SlugGenerator\SlugGenerator;
 use Ausi\SlugGenerator\SlugOptions;
-use Cake\Chronos\Chronos;
+use Carbon\CarbonImmutable;
 use Cocur\Slugify\Slugify;
+use Illuminate\Support\Arr;
 use WackyStudio\Flatblog\Core\Config;
 use WackyStudio\Flatblog\Entities\PostEntity;
 use WackyStudio\Flatblog\Entities\RawEntity;
@@ -92,7 +93,7 @@ class PostEntityFactory
             $settings['header_image'],
             $settings['thumbnail'],
             $this->handlePostRelations($rawEntity, $settings),
-            array_last($rawEntity->getSubDirectories())
+            Arr::last($rawEntity->getSubDirectories())
         );
     }
 
@@ -108,7 +109,9 @@ class PostEntityFactory
             return $rawEntity->getDateTime();
         } else {
             try {
-                return Chronos::parse($settings['date']);
+                // Plain DateTime parsing, as Chronos did: an unquoted YAML date
+                // (parsed to an int timestamp) stays invalid.
+                return CarbonImmutable::instance(new \DateTimeImmutable($settings['date']));
             } catch (\Exception $e) {
                 throw new InvalidDateGivenInSettingsFileException("Invalid date given in settings file for {$rawEntity->getPath()}");
             }

@@ -8,25 +8,24 @@ use WackyStudio\Flatblog\Tests\Doubles\FakeParser;
 use WackyStudio\Flatblog\Settings\SettingsImportsHandler;
 use WackyStudio\Flatblog\Settings\SettingsParser;
 use WackyStudio\Flatblog\Settings\SettingsReferencesHandler;
+use PHPUnit\Framework\Attributes\Test;
 
 class RawEntityFactoryTest extends TestCase
 {
 
     private $fileSystem;
 
-    public function setUp()
+    protected function setUp(): void
     {
         parent::setUp();
     }
     
-    public function tearDown()
+    protected function tearDown(): void
     {
         parent::tearDown();
     }
 
-    /**
-    *@test
-    */
+    #[Test]
     public function it_creates_an_array_of_raw_entities_with_parsed_settings_and_content_for_directory()
     {
         $this->fileSystem = $this->createVirtualFilesystemForPosts();
@@ -43,9 +42,7 @@ class RawEntityFactoryTest extends TestCase
         $this->assertArrayHasKey('title', $rawEntities[0]->getSettings());
     }
 
-    /**
-    *@test
-    */
+    #[Test]
     public function it_walks_through_directories_recursive_to_find_settings_file_an_therefore_a_raw_entity()
     {
         $this->fileSystem = $this->createVirtualFilesystemForPages();

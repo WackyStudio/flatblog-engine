@@ -6,6 +6,7 @@ use WackyStudio\Flatblog\Exceptions\DirectoryReferenceInSettingsNotFoundExceptio
 use WackyStudio\Flatblog\Exceptions\FileReferencedInSettingsNotFoundException;
 use WackyStudio\Flatblog\File;
 use WackyStudio\Flatblog\Parsers\ParserManager;
+use WackyStudio\Flatblog\Filesystem\Listing;
 
 class SettingsReferencesHandler
 {
@@ -33,8 +34,9 @@ class SettingsReferencesHandler
             {
                 $fileBasename = explode('file:', $setting)[1];
 
-                $file = collect($this->filesystem->listContents($settingsFilePath, true))->filter(function($file) use($fileBasename){
-                    return str_contains($file['path'], $fileBasename);
+                $file = collect(Listing::contents($this->filesystem, $settingsFilePath, true))->filter(function($file) use($fileBasename){
+                    // Laravel's old str_contains() never matched an empty needle.
+                    return $fileBasename !== '' && str_contains($file['path'], $fileBasename);
                 })->first();
 
                 if($file == null)
@@ -58,11 +60,11 @@ class SettingsReferencesHandler
     {
         return collect($settingsContent)->transform(function ($setting) use($settingsFilePath){
 
-            if(!is_array($setting) && !is_object($setting) && str_contains($setting, 'dir:'))
+            if(!is_array($setting) && !is_object($setting) && str_contains((string) $setting, 'dir:'))
             {
                 $dirBasename = explode('dir:', $setting)[1];
 
-                $files = collect($this->filesystem->listContents($settingsFilePath."/{$dirBasename}"))->filter(function($item){
+                $files = collect(Listing::contents($this->filesystem, $settingsFilePath."/{$dirBasename}"))->filter(function($item){
                     return $item['type'] == 'file';
                 })->flatMap(function ($item) {
                     return [$item['filename'] => new File($item['path'], $item['timestamp'], $item['size'], $item['dirname'], $item['basename'], $item['extension'],

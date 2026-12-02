@@ -4,6 +4,7 @@ namespace WackyStudio\Flatblog\Builders;
 
 use League\Flysystem\Filesystem;
 use WackyStudio\Flatblog\Contracts\BuilderContract;
+use WackyStudio\Flatblog\Filesystem\Listing;
 
 class MediaFolderBuilder implements BuilderContract
 {
@@ -23,8 +24,8 @@ class MediaFolderBuilder implements BuilderContract
      */
     public function build()
     {
-        collect($this->filesystem->listContents('media'))->each(function ($item){
-            $this->filesystem->putStream("build/media/{$item['basename']}", $this->filesystem->readStream($item['path']));
+        collect(Listing::contents($this->filesystem, 'media'))->each(function ($item){
+            $this->filesystem->writeStream("build/media/{$item['basename']}", $this->filesystem->readStream($item['path']));
         });
     }
 }

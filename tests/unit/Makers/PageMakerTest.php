@@ -2,10 +2,11 @@
 use WackyStudio\Flatblog\Exceptions\CannotFindPagesException;
 use WackyStudio\Flatblog\Exceptions\ReferencedParentPageCannotBeFoundException;
 use WackyStudio\Flatblog\Makers\PageMaker;
+use PHPUnit\Framework\Attributes\Test;
 
 class PageMakerTest extends TestCase
 {
-    /** @test */
+    #[Test]
     public function it_creates_a_new_page_with_given_name()
     {
         $fileSystem = $this->createVirtualFilesystemForPages();
@@ -21,9 +22,7 @@ class PageMakerTest extends TestCase
         $this->assertEquals($expectedSettings, $fileSystem->read('pages/test-page/settings.yml'));
     }
 
-    /**
-    *@test
-    */
+    #[Test]
     public function it_creates_a_new_sub_page_to_a_parent_page_with_given_name()
     {
         $fileSystem = $this->createVirtualFilesystemForPages();
@@ -39,9 +38,7 @@ class PageMakerTest extends TestCase
         $this->assertEquals($expectedSettings, $fileSystem->read('pages/parent/child/second-child/test-page/settings.yml'));
     }
 
-    /**
-    *@test
-    */
+    #[Test]
     public function it_creates_a_new_page_with_a_given_name_and_template()
     {
         $fileSystem = $this->createVirtualFilesystemForPages();
@@ -57,9 +54,7 @@ class PageMakerTest extends TestCase
         $this->assertEquals($expectedSettings, $fileSystem->read('pages/test-page/settings.yml'));
     }
 
-    /**
-    *@test
-    */
+    #[Test]
     public function it_creates_a_new_sub_page_with_given_name_and_template()
     {
         $fileSystem = $this->createVirtualFilesystemForPages();
@@ -75,9 +70,7 @@ class PageMakerTest extends TestCase
         $this->assertEquals($expectedSettings, $fileSystem->read('pages/parent/child/second-child/test-page/settings.yml'));
     }
 
-    /**
-    *@test
-    */
+    #[Test]
     public function it_throws_exception_if_pages_directory_cannot_be_found()
     {
         $fileSystem = $this->createVirtualFilesystemForPosts();
@@ -94,9 +87,7 @@ class PageMakerTest extends TestCase
         $this->fail('Did not throw exception for missing pages folder');
     }
 
-    /**
-    *@test
-    */
+    #[Test]
     public function it_throws_exception_if_parent_page_cannot_be_found()
     {
         $fileSystem = $this->createVirtualFilesystemForPages();

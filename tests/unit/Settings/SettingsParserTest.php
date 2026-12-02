@@ -4,24 +4,23 @@ use WackyStudio\Flatblog\File;
 use WackyStudio\Flatblog\Settings\SettingsImportsHandler;
 use WackyStudio\Flatblog\Settings\SettingsParser;
 use WackyStudio\Flatblog\Settings\SettingsReferencesHandler;
+use PHPUnit\Framework\Attributes\Test;
 
 class SettingsParserTest extends TestCase
 {
 
-    public function setUp()
+    protected function setUp(): void
     {
         parent::setUp();
 
     }
     
-    public function tearDown()
+    protected function tearDown(): void
     {
         parent::tearDown();
     }
     
-    /**
-    * @test
-    */
+    #[Test]
     public function it_parses_settings_from_yaml_file_path()
     {
         $filesystem = $this->createVirtualFilesystemForPosts();
@@ -34,9 +33,7 @@ class SettingsParserTest extends TestCase
 
     }
 
-    /**
-    *@test
-    */
+    #[Test]
     public function it_can_not_parse_file_that_does_not_exist()
     {
         $filesystem = $this->createVirtualFilesystemForPosts([
@@ -48,16 +45,14 @@ class SettingsParserTest extends TestCase
             $parsedContent = $settingsParser->parseYamlFile('posts/Back end/do-you-really-need-a-backend-for-that/settings.yml');
         }catch (SettingsFileNotFoundException $e)
         {
-
+            $this->addToAssertionCount(1);
             return;
         }
 
         $this->fail('SettingsFileNotFoundException was not thrown, when a settings file is not found');
     }
 
-    /**
-    *@test
-    */
+    #[Test]
     public function it_gets_path_for_settings_file()
     {
         $filesystem = $this->createVirtualFilesystemForPosts();
@@ -69,9 +64,7 @@ class SettingsParserTest extends TestCase
         $this->assertEquals('posts/Backend/do-you-really-need-a-backend-for-that', $path);
     }
 
-    /**
-    *@test
-    */
+    #[Test]
     public function it_sends_settings_array_through_settings_references_handler()
     {
         $filesystem = $this->createVirtualFilesystemForPosts();
@@ -85,7 +78,7 @@ class SettingsParserTest extends TestCase
 
     }
 
-    /** @test */
+    #[Test]
     public function it_can_handle_imports_of_other_yaml_files()
     {
         $filesystem = $this->createVirtualFilesystemForPosts();

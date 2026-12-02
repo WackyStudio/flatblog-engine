@@ -6,6 +6,7 @@ use WackyStudio\Flatblog\Core\Config;
 use WackyStudio\Flatblog\Factories\PostEntityFactory;
 use WackyStudio\Flatblog\Factories\RawEntityFactory;
 use WackyStudio\Flatblog\Templates\TemplateRenderer;
+use PHPUnit\Framework\Attributes\Test;
 
 class PostBuilderTest extends TestCase
 {
@@ -42,7 +43,6 @@ class PostBuilderTest extends TestCase
                             'content: test',
                             'date: "2016-03-02"',
 
-                            'alt: this is the alt text',
                             'featured_post: true',
                             'seo_title: SEO Title',
                             'seo_description: SEO Description',
@@ -304,9 +304,7 @@ class PostBuilderTest extends TestCase
         ];
     }
 
-    /**
-    *@test
-    */
+    #[Test]
     public function it_builds_single_posts_with_correct_url_key()
     {
         $fileSystem = $this->createVirtualFilesystemForPosts();
@@ -360,7 +358,7 @@ class PostBuilderTest extends TestCase
     }
 
 
-    /** @test */
+    #[Test]
     public function it_builds_single_posts_with_correct_url_key_and_respects_danish_letters()
     {
         $fileSystem = $this->createVirtualFilesystemForPosts([
@@ -437,9 +435,7 @@ class PostBuilderTest extends TestCase
 
     }
 
-    /**
-     *@test
-     */
+    #[Test]
     public function it_builds_single_posts_with_reference_to_related_posts()
     {
         $fileSystem = $this->createVirtualFilesystemForPosts([
@@ -648,9 +644,7 @@ class PostBuilderTest extends TestCase
 
     }
 
-    /**
-    *@test
-    */
+    #[Test]
     public function it_builds_page_with_list_of_all_post_and_sorts_them_descending_by_date()
     {
         $fileSystem = $this->createVirtualFilesystemForPosts();
@@ -692,9 +686,7 @@ class PostBuilderTest extends TestCase
         $this->assertEquals($expectedContent, $result['blog']);
     }
 
-    /**
-    * @test
-    */
+    #[Test]
     public function it_paginates_list_of_all_posts_when_limit_defined_in_config_file_is_reached()
     {
         $fileSystem = $this->createVirtualFilesystemForPosts($this->buildMultiplePostsFileSystem());
@@ -795,9 +787,7 @@ class PostBuilderTest extends TestCase
         $this->assertEquals($expectedContentPageTwo, $result['blog/page/2']);
     }
 
-    /**
-    * @test
-    */
+    #[Test]
     public function it_includes_array_of_categories_on_all_posts_page()
     {
         $fileSystem = $this->createVirtualFilesystemForPosts();
@@ -853,9 +843,7 @@ class PostBuilderTest extends TestCase
         $this->assertEquals($expectedContent, $result['blog']);
     }
 
-    /**
-    *@test
-    */
+    #[Test]
     public function it_builds_pages_for_each_category_with_posts_and_sorts_them_alphabetically()
     {
         $fileSystem = $this->createVirtualFilesystemForPosts();
@@ -905,9 +893,7 @@ class PostBuilderTest extends TestCase
         $this->assertEquals($expectedContentFrontend, $categories['blog/front-end']);
     }
     
-    /**
-    *@test
-    */
+    #[Test]
     public function it_builds_list_of_all_categories()
     {
         $fileSystem = $this->createVirtualFilesystemForPosts();
@@ -936,9 +922,7 @@ class PostBuilderTest extends TestCase
         $this->assertEquals($expectedContent, $result['blog/categories']);
     }
 
-    /**
-     * @test
-     */
+    #[Test]
     public function it_runs_all_builds_and_returns_array_of_files_to_written()
     {
         $fileSystem = $this->createVirtualFilesystemForPosts();
@@ -966,9 +950,7 @@ class PostBuilderTest extends TestCase
 
     }
     
-    /**
-    *@test
-    */
+    #[Test]
     public function it_includes_an_array_of_categories_on_a_single_category()
     {
         $fileSystem = $this->createVirtualFilesystemForPosts();

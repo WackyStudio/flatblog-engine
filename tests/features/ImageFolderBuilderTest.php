@@ -2,23 +2,22 @@
 use League\Flysystem\Filesystem;
 use WackyStudio\Flatblog\Builders\ImageFolderBuilder;
 use WackyStudio\Flatblog\Factories\RawEntityFactory;
+use PHPUnit\Framework\Attributes\Test;
 
 class ImageFolderBuilderTest extends TestCase
 {
 
-    public function setUp()
+    protected function setUp(): void
     {
         parent::setUp();
     }
     
-    public function tearDown()
+    protected function tearDown(): void
     {
         parent::tearDown();
     }
     
-    /**
-    * @test
-    */
+    #[Test]
     public function it_takes_all_images_found_in_files_for_raw_entities_and_moves_them_to_images_folder()
     {
         $fileSystem = $this->createVirtualFilesystemForPagesAndPosts();

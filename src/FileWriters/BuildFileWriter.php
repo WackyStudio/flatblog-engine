@@ -3,6 +3,7 @@ namespace WackyStudio\Flatblog\FileWriters;
 
 use League\Flysystem\Filesystem;
 use WackyStudio\Flatblog\Exceptions\KeyMissingInFileArrayException;
+use WackyStudio\Flatblog\Filesystem\Listing;
 
 class BuildFileWriter
 {
@@ -21,7 +22,7 @@ class BuildFileWriter
     {
         $buildUrl = $this->makeFilePath($url);
 
-        $this->filesystem->put($buildUrl, $content);
+        $this->filesystem->write($buildUrl, $content);
     }
 
     /**
@@ -61,7 +62,7 @@ class BuildFileWriter
     {
         if($this->filesystem->has('build'))
         {
-            collect($this->filesystem->listContents('build', true))->filter(function($file){
+            collect(Listing::contents($this->filesystem, 'build', true))->filter(function($file){
                 return $file['type'] == 'file';
             })->each(function ($file) {
                 if($file['extension'] !== 'js' &&

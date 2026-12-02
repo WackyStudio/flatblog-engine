@@ -1,19 +1,16 @@
 <?php
 use League\Flysystem\Filesystem;
-use League\Flysystem\Vfs\VfsAdapter;
-use Silly\Edition\Pimple\Application;
+use League\Flysystem\InMemory\InMemoryFilesystemAdapter;
+use Silly\Application;
 use WackyStudio\Flatblog\Core\ApplicationFactory;
-use VirtualFileSystem\FileSystem as Vfs;
 
-class TestCase extends PHPUnit_Framework_TestCase
+class TestCase extends PHPUnit\Framework\TestCase
 {
 
     /** @var  Application */
     protected $app;
 
-    protected $vfs = null;
-
-    public function setUp()
+    protected function setUp(): void
     {
         parent::setUp();
 
@@ -23,11 +20,9 @@ class TestCase extends PHPUnit_Framework_TestCase
 
     public function createVirtualFilesystemForPosts($structure = null)
     {
-        $this->vfs = new Vfs();
-
         if($structure == null)
         {
-            $this->vfs->createStructure([
+            $filesystem = $this->createFilesystem([
                 'posts' => [
                     'Front end' => [
                         'sass-tricks-you-should-know' => [
@@ -144,20 +139,17 @@ class TestCase extends PHPUnit_Framework_TestCase
                 ]),
             ]);
         } else {
-            $this->vfs->createStructure($structure);
+            $filesystem = $this->createFilesystem($structure);
         }
 
-        $vfsAdapter = new VfsAdapter($this->vfs);
-        return new Filesystem($vfsAdapter);
+        return $filesystem;
     }
 
     public function createVirtualFilesystemForPages($structure = null)
     {
-        $this->vfs = new Vfs();
-
         if($structure == null)
         {
-            $this->vfs->createStructure([
+            $filesystem = $this->createFilesystem([
                 'pages' => [
                    'about' => [
                        'settings.yml' => implode(PHP_EOL, [
@@ -210,18 +202,15 @@ class TestCase extends PHPUnit_Framework_TestCase
                 ),
             ]);
         } else {
-            $this->vfs->createStructure($structure);
+            $filesystem = $this->createFilesystem($structure);
         }
 
-        $vfsAdapter = new VfsAdapter($this->vfs);
-        return new Filesystem($vfsAdapter);
+        return $filesystem;
     }
 
     public function createVirtualFilesystemForPagesAndPosts()
     {
-        $this->vfs = new Vfs();
-
-        $this->vfs->createStructure([
+        $filesystem = $this->createFilesystem([
             'pages' => [
                 'about' => [
                     'settings.yml' => implode(PHP_EOL, [
@@ -342,15 +331,12 @@ class TestCase extends PHPUnit_Framework_TestCase
             ]),
         ]);
 
-        $vfsAdapter = new VfsAdapter($this->vfs);
-        return new Filesystem($vfsAdapter);
+        return $filesystem;
     }
 
     public function createVirtualFilesystemForPagesAndPostsNoSitemap()
     {
-        $this->vfs = new Vfs();
-
-        $this->vfs->createStructure([
+        $filesystem = $this->createFilesystem([
             'pages' => [
                 'about' => [
                     'settings.yml' => implode(PHP_EOL, [
@@ -472,15 +458,12 @@ class TestCase extends PHPUnit_Framework_TestCase
             ]),
         ]);
 
-        $vfsAdapter = new VfsAdapter($this->vfs);
-        return new Filesystem($vfsAdapter);
+        return $filesystem;
     }
 
     public function createVirtualFilesystemForPagesPostsAndMedia()
     {
-        $this->vfs = new Vfs();
-
-        $this->vfs->createStructure([
+        $filesystem = $this->createFilesystem([
             'pages' => [
                 'about' => [
                     'settings.yml' => implode(PHP_EOL, [
@@ -605,10 +588,33 @@ class TestCase extends PHPUnit_Framework_TestCase
             ]),
         ]);
 
-        $vfsAdapter = new VfsAdapter($this->vfs);
-        return new Filesystem($vfsAdapter);
+        return $filesystem;
     }
 
+    /**
+     * In-memory filesystem from a nested array: keys are names, strings are
+     * file contents, arrays are directories.
+     */
+    public function createFilesystem(array $structure)
+    {
+        $filesystem = new Filesystem(new InMemoryFilesystemAdapter());
+        $this->writeStructure($filesystem, $structure, '');
 
+        return $filesystem;
+    }
+
+    private function writeStructure(Filesystem $filesystem, array $structure, $prefix)
+    {
+        foreach ($structure as $name => $contents) {
+            $path = $prefix . $name;
+
+            if (is_array($contents)) {
+                $this->writeStructure($filesystem, $contents, $path . '/');
+                continue;
+            }
+
+            $filesystem->write($path, $contents);
+        }
+    }
 
 }

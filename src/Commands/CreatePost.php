@@ -7,7 +7,7 @@ use WackyStudio\Flatblog\Makers\PostMaker;
 
 class CreatePost
 {
-    public function __invoke($name, $category = null, OutputInterface $output, PostMaker $postMaker)
+    public function __invoke($name, $category, OutputInterface $output, PostMaker $postMaker)
     {
         // Take Name and Category
             // Send these into Post Maker

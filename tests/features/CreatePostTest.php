@@ -3,23 +3,22 @@ use League\Flysystem\Filesystem;
 use Symfony\Component\Console\Output\OutputInterface;
 use WackyStudio\Flatblog\Commands\CreatePost;
 use WackyStudio\Flatblog\Makers\PostMaker;
+use PHPUnit\Framework\Attributes\Test;
 
 class CreatePostTest extends TestCase
 {
 
-    public function setUp()
+    protected function setUp(): void
     {
         parent::setUp();
     }
     
-    public function tearDown()
+    protected function tearDown(): void
     {
         parent::tearDown();
     }
     
-    /**
-    * @test
-    */
+    #[Test]
     public function it_creates_a_new_post()
     {
         $fileSystem = $this->createVirtualFilesystemForPosts();

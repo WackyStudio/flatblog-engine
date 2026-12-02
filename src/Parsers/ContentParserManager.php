@@ -2,7 +2,7 @@
 namespace WackyStudio\Flatblog\Parsers;
 
 use Illuminate\Support\Collection;
-use Interop\Container\ContainerInterface;
+use Psr\Container\ContainerInterface;
 use League\Flysystem\Filesystem;
 use WackyStudio\Flatblog\File;
 

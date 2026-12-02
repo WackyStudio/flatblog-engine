@@ -2,14 +2,14 @@
 
 use League\Flysystem\Filesystem;
 use Symfony\Component\Yaml\Yaml;
-use VirtualFileSystem\FileSystem as Vfs;
 use WackyStudio\Flatblog\Settings\SettingsImportsHandler;
+use PHPUnit\Framework\Attributes\Test;
 
 class SettingsImportsHandlerTest extends TestCase
 {
 
 
-    /** @test */
+    #[Test]
     public function it_replaces_import_statements_with_contents_of_imported_files()
     {
         $filesystem = $this->createVirtualFilesystemForPosts();

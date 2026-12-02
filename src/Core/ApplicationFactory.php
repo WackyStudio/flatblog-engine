@@ -1,17 +1,20 @@
 <?php
 namespace WackyStudio\Flatblog\Core;
 
-use Silly\Edition\Pimple\Application;
+use Silly\Application;
 
 class ApplicationFactory
 {
 
     /**
-     * @var array
+     * @var callable|null
      */
     private $dependencies;
 
-    public function __construct(array $dependencies = null)
+    /**
+     * @param callable|null $dependencies Receives the Container and registers services on it.
+     */
+    public function __construct(?callable $dependencies = null)
     {
         $this->dependencies = $dependencies;
     }
@@ -22,38 +25,38 @@ class ApplicationFactory
     public function boot()
     {
         $app = new Application();
-        $container = $app->getContainer();
+        $container = new Container();
 
         $container = $this->setCurrentWorkingDirectory($container);
 
         $this->registerDependencies($container);
 
+        $app->useContainer($container, true, true);
+
         return $app;
     }
 
     /**
-     * @param $container
+     * @param Container $container
      *
-     * @return mixed
+     * @return Container
      */
-    protected function setCurrentWorkingDirectory($container)
+    protected function setCurrentWorkingDirectory(Container $container)
     {
-        $container['CWD'] = function () {
+        $container['CWD'] = $container->factory(function () {
             return getcwd();
-        };
+        });
 
         return $container;
     }
 
     /**
-     * @param $container
+     * @param Container $container
      */
-    protected function registerDependencies($container)
+    protected function registerDependencies(Container $container)
     {
         if ($this->dependencies !== null) {
-            foreach ($this->dependencies as $key => $closure) {
-                $container[$key] = $closure;
-            }
+            ($this->dependencies)($container);
         }
     }
 

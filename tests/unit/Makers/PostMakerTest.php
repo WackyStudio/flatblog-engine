@@ -1,30 +1,29 @@
 <?php
 
-use Cake\Chronos\Chronos;
+use Carbon\CarbonImmutable;
 use WackyStudio\Flatblog\Exceptions\CannotFindPostsException;
 use WackyStudio\Flatblog\Makers\PostMaker;
+use PHPUnit\Framework\Attributes\Test;
 
 class PostMakerTest extends TestCase
 {
 
-    public function setUp()
+    protected function setUp(): void
     {
         parent::setUp();
     }
     
-    public function tearDown()
+    protected function tearDown(): void
     {
         parent::tearDown();
     }
     
-    /**
-    * @test
-    */
+    #[Test]
     public function it_takes_a_post_name_as_a_string_and_creates_a_new_post_with_correct_path_settings_file_and_content_file()
     {
         $fileSystem = $this->createVirtualFilesystemForPosts();
         $maker = new PostMaker($fileSystem);
-        $expectedDate = Chronos::now()->format('Y-m-d');
+        $expectedDate = CarbonImmutable::now()->format('Y-m-d');
         $expectedSettingsFile = implode(PHP_EOL, [
             "title: 'Test Post'",
             "summary: 'Create your post summary here...'",
@@ -42,14 +41,12 @@ class PostMakerTest extends TestCase
         $this->assertEquals($expectedSettingsFile, $fileSystem->read('posts/test-post/settings.yml'));
     }
     
-    /**
-    *@test
-    */
+    #[Test]
     public function it_takes_a_post_name_and_a_category_and_creates_a_new_post_with_correct_path_settings_file_and_content_file()
     {
         $fileSystem = $this->createVirtualFilesystemForPosts();
         $maker = new PostMaker($fileSystem);
-        $expectedDate = Chronos::now()->format('Y-m-d');
+        $expectedDate = CarbonImmutable::now()->format('Y-m-d');
         $expectedSettingsFile = implode(PHP_EOL, [
             "title: 'Test Post'",
             "summary: 'Create your post summary here...'",
@@ -68,9 +65,7 @@ class PostMakerTest extends TestCase
         $this->assertEquals($expectedSettingsFile, $fileSystem->read('posts/test-category/test-post/settings.yml'));
     }
 
-    /**
-    *@test
-    */
+    #[Test]
     public function it_throws_exception_when_posts_directory_is_not_found()
     {
         $fileSystem = $this->createVirtualFilesystemForPages([

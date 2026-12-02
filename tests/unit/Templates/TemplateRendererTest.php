@@ -1,11 +1,12 @@
 <?php
 use duncan3dc\Laravel\BladeInstance;
-use League\Flysystem\Adapter\Local;
+use League\Flysystem\Local\LocalFilesystemAdapter;
 use League\Flysystem\Filesystem;
 use WackyStudio\Flatblog\Core\Config;
 use WackyStudio\Flatblog\Templates\TemplateRenderer;
+use PHPUnit\Framework\Attributes\Test;
 
-class TemplateRendererTest extends PHPUnit_Framework_TestCase
+class TemplateRendererTest extends PHPUnit\Framework\TestCase
 {
 
     private $viewPath;
@@ -13,30 +14,28 @@ class TemplateRendererTest extends PHPUnit_Framework_TestCase
     /** @var  Filesystem */
     private $filesystem;
 
-    public function setUp()
+    protected function setUp(): void
     {
         parent::setUp();
 
-        $localAdapter = new Local(__DIR__ . '/../../');
+        $localAdapter = new LocalFilesystemAdapter(__DIR__ . '/../../');
         $this->filesystem = new Filesystem($localAdapter);
 
-        $this->filesystem->createDir('temp');
+        $this->filesystem->createDirectory('temp');
 
         $this->viewPath = __DIR__ . '/../../helpers/views';
         $this->cachePath = __DIR__ . '/../../temp';
 
     }
     
-    public function tearDown()
+    protected function tearDown(): void
     {
 
-        $this->filesystem->deleteDir('temp');
+        $this->filesystem->deleteDirectory('temp');
         parent::tearDown();
     }
     
-    /**
-    * @test
-    */
+    #[Test]
     public function it_renders_template_from_template_name_with_data()
     {
         $blade = new BladeInstance($this->viewPath, $this->cachePath);

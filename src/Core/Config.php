@@ -3,7 +3,7 @@ namespace WackyStudio\Flatblog\Core;
 
 use Illuminate\Support\Collection;
 use League\Flysystem\Filesystem;
-use Symfony\Component\Yaml\Yaml;
+use WackyStudio\Flatblog\Settings\LegacyYaml;
 use WackyStudio\Flatblog\Exceptions\NoValueMatchedGivenConfigKeysException;
 
 class Config
@@ -52,7 +52,7 @@ class Config
 
     private function parseConfigFile()
     {
-        return $this->config = new Collection(Yaml::parse($this->filesystem->read('config.yml')));
+        return $this->config = new Collection(LegacyYaml::parse($this->filesystem->read('config.yml')));
     }
 
 }
