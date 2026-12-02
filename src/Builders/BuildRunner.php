@@ -57,6 +57,13 @@ class BuildRunner
     public function run(bool $strict = false, bool $dryRun = false, bool $clean = false): int
     {
         $started = ($this->clock)();
+
+        // Each build starts clean, so one process can build many times: no file
+        // metadata cached from an earlier build (Blade compares mtimes), and no
+        // diagnostics carried over from it.
+        clearstatcache();
+        $this->diagnostics->reset();
+
         $this->events->dispatch(new BuildStarted($strict, $dryRun, $clean));
         $diagnosticsSent = false;
 

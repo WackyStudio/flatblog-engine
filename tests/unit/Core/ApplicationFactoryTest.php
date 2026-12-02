@@ -11,6 +11,17 @@ use WackyStudio\Flatblog\Factories\RawEntityFactory;
 use WackyStudio\Flatblog\FileWriters\BuildFileWriter;
 use WackyStudio\Flatblog\Templates\TemplateRenderer;
 use PHPUnit\Framework\Attributes\Test;
+use duncan3dc\Laravel\BladeInstance;
+use WackyStudio\Flatblog\Builders\Builder;
+use WackyStudio\Flatblog\Builders\BuildRunner;
+use WackyStudio\Flatblog\Builders\ImageFolderBuilder;
+use WackyStudio\Flatblog\Builders\MediaFolderBuilder;
+use WackyStudio\Flatblog\Builders\PagesBuilder;
+use WackyStudio\Flatblog\Builders\PostsBuilder;
+use WackyStudio\Flatblog\Builders\SitemapBuilder;
+use WackyStudio\Flatblog\Parsers\ContentParserManager;
+use WackyStudio\Flatblog\Settings\SettingsParser;
+use WackyStudio\Flatblog\Site\Site;
 
 class ApplicationFactoryTest extends PHPUnit\Framework\TestCase
 {
@@ -64,7 +75,7 @@ class ApplicationFactoryTest extends PHPUnit\Framework\TestCase
     }
 
     #[Test]
-    public function only_config_is_shared_and_every_other_service_is_built_on_each_lookup()
+    public function stateless_services_are_shared_and_per_build_state_is_built_on_each_lookup()
     {
         $application = (new ApplicationFactory(require(__DIR__ . '/../../../src/dependencies.php')))->boot();
         $container = $application->getContainer();
@@ -73,9 +84,11 @@ class ApplicationFactoryTest extends PHPUnit\Framework\TestCase
         };
         $container[Filesystem::class]->write('config.yml', 'site-domain: http://flatblog.dev');
 
-        $this->assertSame($container['config'], $container['config']);
+        foreach (['config', BuildFileWriter::class, Builder::class, BuildRunner::class, RawEntityFactory::class, PageEntityFactory::class, SettingsParser::class, ContentParserManager::class, ImageFolderBuilder::class, SitemapBuilder::class, MediaFolderBuilder::class] as $id) {
+            $this->assertSame($container[$id], $container[$id], $id);
+        }
 
-        foreach ([BuildFileWriter::class, RawEntityFactory::class, PageEntityFactory::class, TemplateRenderer::class, Build::class] as $id) {
+        foreach ([Site::class, PostsBuilder::class, PagesBuilder::class, TemplateRenderer::class, BladeInstance::class, 'markdownParser', Build::class] as $id) {
             $this->assertNotSame($container[$id], $container[$id], $id);
         }
     }

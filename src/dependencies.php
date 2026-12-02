@@ -91,8 +91,10 @@ return function (Container $container) {
         return new EventDispatcher($container[ListenerProvider::class]);
     };
 
-    // Everything else is rebuilt on every lookup.
-    $factories = [
+    // Everything below is shared (one instance per application) unless it is
+    // listed in $perLookup. Shared services hold no per-build state, so one
+    // process can run many builds (Wave 4b's watch mode).
+    $services = [
     //configs
     'adapter' => function($container){
         return new LocalFilesystemAdapter($container['CWD']);
@@ -235,7 +237,36 @@ return function (Container $container) {
 
     ];
 
-    foreach ($factories as $id => $factory) {
-        $container[$id] = $container->factory($factory);
+    // Rebuilt on every lookup, because they hold state that belongs to one build
+    // or one file:
+    // - Site: the content of one build (Builder::stage() asks for it once per build).
+    // - PostsBuilder, PagesBuilder, TemplateRenderer, BladeInstance: Blade's view
+    //   factory caches view paths and compiled-view checks, so each build gets a
+    //   fresh one and sees templates as they are now.
+    // - markdownParser, MarkdownContentParser, CommonMarkContentParser: a parser
+    //   per Markdown file, as before; ParsedownExtra keeps state between texts.
+    // - Commands, Reporters and makers: built once per command anyway; Reporters
+    //   subscribes listeners for one command run.
+    $perLookup = [
+        Site::class,
+        PostsBuilder::class,
+        PagesBuilder::class,
+        TemplateRenderer::class,
+        BladeInstance::class,
+        'markdownParser',
+        MarkdownContentParser::class,
+        CommonMarkContentParser::class,
+        Build::class,
+        CreatePage::class,
+        CreatePost::class,
+        NewProject::class,
+        DiagnosticsSummary::class,
+        Reporters::class,
+        PostMaker::class,
+        PageMaker::class,
+    ];
+
+    foreach ($services as $id => $service) {
+        $container[$id] = in_array($id, $perLookup, true) ? $container->factory($service) : $service;
     }
 };
