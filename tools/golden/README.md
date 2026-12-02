@@ -148,9 +148,8 @@ Two consecutive 0.2.3 builds on php74 compare identical on all corpus sites and 
   - The harness does **not** suppress this, because it is real output.
   - The warning text and default `error_reporting` differ between PHP 7.4 and 8.x, so expect (not yet observed) a diff here in Wave 2. Use step 5 to attribute it.
 - **PCRE JIT.** Herd's PHP could not allocate JIT memory in the harness runs and prints a warning on the first `preg_*` call. The harness passes `-d pcre.jit=0` so the warning can never land in a page.
-- **Directory listing order.** Flysystem's Local adapter returns entries in `readdir` order, unsorted. That order feeds the sitemap, `dir:` arrays, the first-match `file:` lookup, which duplicate image name wins, and (because of the `sortByDesc` bug) post order on category pages.
-  - It is stable on one filesystem, which is why scratch is always under `$FLATBLOG_GOLDEN_HOME`.
-  - Builds on another filesystem type, or another OS, can differ without any engine change.
+- **Directory listing order.** Flysystem 1 sorted every listing by path with `strcasecmp`, and since Wave 2 `Filesystem\Listing` keeps that order. That order feeds the sitemap, `dir:` arrays, the first-match `file:` lookup, which duplicate image name wins, and (because of the `sortByDesc` bug) post order on category pages.
+  - Because the listing is sorted, its order doesn't depend on the filesystem.
 - **Environment variables.** Builds run under `env -i`, so templates that read `getenv()` see nothing. The corpus views don't call `getenv()`, but the public scaffold does (`VITE_PRODUCTION`).
 
 ## Stable paths

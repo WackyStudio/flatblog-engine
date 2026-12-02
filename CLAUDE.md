@@ -8,12 +8,12 @@ Modernization work happens on the `modernize` branch and follows [docs/ROADMAP.m
 
 ```bash
 HERD="$HOME/Library/Application Support/Herd/bin"   # php74 php80 … php86, composer
-"$HERD/php74" "$HERD/composer" install                # quote: the path has a space
-"$HERD/php74" vendor/bin/phpunit
+"$HERD/php84" "$HERD/composer" install                # quote: the path has a space
+"$HERD/php85" vendor/bin/phpunit                      # also run on php84 and php86
 ```
 
 - Every worktree runs its own `composer install`. Never symlink or copy `vendor/` from another checkout, because the autoloader resolves to the wrong paths.
-- Until Wave 2 lands, the toolchain is PHP 7.4 with PHPUnit 5.7.
+- The toolchain is PHP ^8.4 with PHPUnit 13. `php85` is Netlify's version and the binding golden target. `php74` is only used for the 0.2.3 baseline engine.
 - The system `php` is 8.5, and it stays that way because other projects depend on it. Always call versions explicitly through Herd: `"$HERD/php84"`, `"$HERD/php85"`, `"$HERD/php86"`. Never change Herd's global PHP version.
 - macOS has no `timeout`. zsh `echo` mangles backslashes, so write files with heredocs.
 
@@ -22,7 +22,7 @@ HERD="$HOME/Library/Application Support/Herd/bin"   # php74 php80 … php86, com
 These hold after every commit. Each one can be checked.
 
 1. **Output is frozen.**
-   - Refactor waves must produce an empty golden-master diff against the **latest reference** in `~/flatblog-golden/` (see the roadmap's Golden master section). Until Wave 2 merges, that is `baseline-0.2.3`.
+   - Refactor waves must produce an empty golden-master diff against the **latest reference** in `~/flatblog-golden/` (see the roadmap's Golden master section). That is currently `reference-wave2`.
    - Behaviour waves declare their expected diff in the PR, and Thomas approves it.
    - Baselines are never regenerated or edited.
 2. **The site format is frozen.** That covers `config.yml` and `settings.yml` keys, the `file:`, `dir:` and `@import(...)` syntax, the folder layout and the output URLs. New behaviour must be opt-in, and its default must reproduce the old output.
@@ -41,7 +41,8 @@ These hold after every commit. Each one can be checked.
    - Match the surrounding code style (PSR-2, per `CONTRIBUTING.md`).
    - Don't reformat lines you didn't change.
 9. **No new Composer dependency** unless the wave brief lists it.
-10. **The engine never depends on Node.** `vite-plugin/` (from Wave 4c) is the only JavaScript. It talks to the engine only through the CLI and its NDJSON events, and is `export-ignore`d from Composer installs.
+10. **Old site templates and settings stay valid.** `LegacyBladeDirectives` keeps Blade 5.2's escaping and directive set. `LegacyYaml` keeps symfony/yaml 3.2's duplicate-key rule. `Filesystem\Listing` keeps Flysystem 1's `strcasecmp` listing order. Never remove or loosen them. Any new Blade directive (such as `@vite`) must be registered explicitly. Modern Blade can only come as a per-site opt-in.
+11. **The engine never depends on Node.** `vite-plugin/` (from Wave 4c) is the only JavaScript. It talks to the engine only through the CLI and its NDJSON events, and is `export-ignore`d from Composer installs.
 
 ## Agent rules
 

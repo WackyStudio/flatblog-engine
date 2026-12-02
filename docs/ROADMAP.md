@@ -150,7 +150,7 @@ Each wave is one branch off `modernize`, in its own worktree session. Thomas mer
 - **Container:**
   - First check whether current `mnapoli/silly` with `pimple/pimple` 3 resolves on 8.4–8.6. `commands.php` uses Silly's expression syntax, so replacing Silly would rewrite the CLI layer inside a refactor wave.
   - Today only `config` is shared, through `\Pimple::share()`. Every other service is rebuilt on each lookup. Pimple 3 shares by default. Keep today's semantics exactly: wrap non-shared services in `$c->factory()`. Making more of them shared is a Wave 4 concern.
-- **Flysystem 3 listing order** feeds the sitemap, `dir:`, `file:` resolution and image collisions. If the order changes output, stop and report. Don't add sorting.
+- **Listing order:** Flysystem 1 sorted every listing with `strcasecmp`. Flysystem 3 doesn't, so `Filesystem\Listing` reproduces that order. It feeds the sitemap, `dir:`, `file:` resolution and image collisions.
 - **Attribution:** if an unexpected diff appears, build 0.2.3 on `php85` the same way (`--ignore-platform-reqs`, errors to stderr). That separates "PHP version" from "engine change".
 - **Already verified:** `@import(...)` is resolved before YAML parsing, and no corpus `settings.yml` has a bare value starting with `@`.
 - **Done when:**
@@ -229,6 +229,7 @@ Each wave is one branch off `modernize`, in its own worktree session. Thomas mer
   - Otherwise it reads Vite's manifest and emits hashed `<script>`, `<link>` and preload tags, including the CSS imported by JS entries.
   - The manifest path and base come from `config.yml` with sensible defaults.
   - It replaces the scaffold's hand-written `getenv('VITE_PRODUCTION')` and `localhost:5173` block. That block also prints a stray `echo` into the page.
+- **Blade compatibility:** `@vite` must be registered next to `LegacyBladeDirectives`' Blade 5.2 allow-list. Everything else stays 5.2.
 - **Done when:** the fixture site with a Vite setup passes an end-to-end test in both dev mode (a change leads to exactly the expected files being written and a reload) and build mode. Switching the scaffold to the plugin happens during the rollout, not in this wave.
 
 ### Wave 5: CommonMark (B)
@@ -297,6 +298,8 @@ Write the docs against the finished engine, so they describe what is actually th
 - **Done when:** every documented rule is covered by the fixture site or a test.
 
 ### Wave 10: Blaze (optional, later)
+
+Since Wave 2, `LegacyBladeDirectives` keeps `<x-…>` tags as plain text. Blaze would first need a per-site opt-in to modern Blade.
 
 Only if templates move to anonymous components.
 
