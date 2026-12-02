@@ -86,29 +86,71 @@ Each wave is one branch off `modernize`, in its own worktree session. Thomas mer
   - The golden diff is empty.
 - **Parallel:** this wave can run alongside Wave 0 because their files don't overlap. The golden check runs after Wave 0 has merged.
 
-### Wave 2: PHP floor and dependencies (R)
+### Wave 2: PHP floor and dependencies (R + one declared diff)
 
-- **What:** set `"php": "^8.4"` and upgrade the dependencies, one commit each:
-  - PHPUnit and Mockery latest
-  - `tightenco/collect` → `illuminate/collections`
-  - `symfony/yaml` latest
-  - Flysystem 3, with the in-memory adapter replacing vfs
-  - `mnapoli/silly-pimple` → `symfony/console` plus a minimal container
-  - `duncan3dc/blade` 4.x
-  - `cakephp/chronos` → `nesbot/carbon` 3, using `CarbonImmutable` to keep the immutable semantics. Carbon already arrives through `illuminate/view` → `illuminate/support`, so this removes a dependency rather than adding one.
-    - **Timezone pitfall:** Carbon 3's `createFromTimestamp()` defaults to UTC, while Chronos uses PHP's default timezone. Posts without `date:` fall back to their `settings.yml` mtime, so pass the timezone explicitly or dates can shift by a day around midnight.
-    - Templates only call `->date->format(...)`, so they need no changes. Danish month names through `translatedFormat` can come later as an opt-in.
-  - Drop `selvinortiz/flux` and use a plain regex
+**What we know about PHP 8.** On PHP 8, undefined template variables and array keys raise warnings, not notices. CLI PHP prints them into the rendered HTML, for example inside `<meta name="description">`. Upgrading Netlify's `PHP_VERSION` under the **old** engine would therefore break live pages on three of the four corpus sites. Sites must not move to PHP 8 before they run the new engine.
+
+**How the old engine was checked on PHP 8.** Engine 0.2.3 was installed on Herd's `php85` with `composer install --ignore-platform-reqs`. With `display_errors=stderr` its output equals the php74 baseline byte for byte. The one difference: the PHP 7.4 warning that the baseline prints into two wacky pages disappears. So the PHP version itself changes nothing else, and Wave 2 compares directly against the php74 baseline. No bridge wave is needed.
+
+- **What:**
+  - **PHP errors never go into output. They are collected and summarized at the end of the build** (see *Build diagnostics* below).
+  - `"php": "^8.4"`, plus `config.platform.php` set to `8.4` so the lock resolves for the floor.
+  - Latest versions of:
+    - `illuminate/collections` (replacing `tightenco/collect`)
+    - `illuminate/view` through `duncan3dc/blade` 4.17
+    - `symfony/yaml`
+    - PHPUnit and Mockery
+  - Flysystem 3, with the in-memory adapter replacing vfs.
+  - `cakephp/chronos` → `nesbot/carbon` 3, using `CarbonImmutable`.
+  - Drop `selvinortiz/flux` in favour of a plain regex.
+- **Build diagnostics:**
+  - During content parsing and template rendering, an error handler collects every warning, notice and deprecation. It returns `true`, so control flow is exactly what PHP would do anyway. Exceptions and fatal errors still fail the build as today.
+  - Each entry records:
+    - severity and message
+    - where it was raised: the source Blade template, mapped from the compiled view's `/**PATH … ENDPATH**/` marker; otherwise file and line
+    - which output page or content entity was being built
+  - **Grouping:** identical entries (same severity, message and location) are merged into one row, with a count and the affected pages. The first 3 pages are shown, then "+N more".
+  - **Split:** site issues (templates and content) are listed in full. Engine and vendor deprecations collapse to one count line, and `-v` expands them.
+  - At the end of `build`, a formatted summary is printed with Symfony Console styles. Nothing is printed when there are no issues. **The exit code stays 0.** Failing on warnings (`--strict`) waits for Wave 6, because it needs staging builds so a failure can't take the site down.
+
+    ```
+     Build finished · 287 files · 1.02 s
+
+     ! 3 site warnings (14 occurrences)
+
+       Undefined variable $seo_description          ×9
+         resources/views/layouts/master.blade.php
+         blog/, blog/page/2/, blog/kategori/ … +6 more
+
+       Undefined array key "extraIcon"              ×4
+         resources/views/partials/price-card.blade.php
+         priser/
+
+       foreach() argument must be of type array|object, null given   ×1
+         resources/views/pages/expertise.blade.php
+         dk/det-laver-vi/
+
+     · 12 deprecations in vendor code (run with -v to list)
+    ```
+  - Console output is not part of the golden diff. Cover this with PHPUnit tests on their own in-memory site: no warning text in the HTML, duplicates merged, pages listed, exit code 0. Don't change `tests/fixtures/site`, because that invalidates the fixture's golden baseline.
+  - Wave 3 later moves this onto the event dispatcher. Keep the collector a small class of its own, wired in `dependencies.php`.
+- **Declared diff, the only one allowed:** the warning line `Warning: Invalid argument supplied for foreach() …` disappears from the two wacky pages. Any other diff means stop and report.
+- **Carbon timezone pitfall:**
+  - Carbon 3's `createFromTimestamp()` defaults to UTC, while Chronos uses PHP's default timezone. Posts without `date:` fall back to their `settings.yml` mtime, so pass the timezone explicitly.
+  - The golden harness pins UTC, so **it cannot catch this**. A PHPUnit test with a non-UTC default timezone and an mtime near midnight is required.
+  - Templates only call `->date->format(...)`.
+- **Container:**
+  - First check whether current `mnapoli/silly` with `pimple/pimple` 3 resolves on 8.4–8.6. `commands.php` uses Silly's expression syntax, so replacing Silly would rewrite the CLI layer inside a refactor wave.
+  - Today only `config` is shared, through `\Pimple::share()`. Every other service is rebuilt on each lookup. Pimple 3 shares by default. Keep today's semantics exactly: wrap non-shared services in `$c->factory()`. Making more of them shared is a Wave 4 concern.
+- **Flysystem 3 listing order** feeds the sitemap, `dir:`, `file:` resolution and image collisions. If the order changes output, stop and report. Don't add sorting.
+- **Attribution:** if an unexpected diff appears, build 0.2.3 on `php85` the same way (`--ignore-platform-reqs`, errors to stderr). That separates "PHP version" from "engine change".
 - **Already verified:** `@import(...)` is resolved before YAML parsing, and no corpus `settings.yml` has a bare value starting with `@`.
-- **Expected PHP-version diff:** a site template that emits a PHP warning prints the warning into the page. PHP 8 words warnings differently, so those pages may change. Attribute any such diff by building 0.2.3 on the new PHP, as described in the harness README.
-- **Container:** the `config` service relies on `\Pimple::share()`, which later Pimple versions removed. The replacement container must keep exactly one `Config` per container.
-- **Before planning:** run `composer why-not` to find versions that span both 7.4 and 8.x, so commit order can keep the suite runnable.
 - **Done when:**
-  - The suite passes on `php84`, `php85` and `php86`, with no deprecation notices on 8.6.
-  - `composer why-not php 8.6` is clean, or every blocking package is listed in the report.
-  - The golden diff is empty, comparing the new engine on new PHP against the baseline.
-  - A `php` constraint is in `composer.json`.
-- **Parallel:** run this wave alone, because it touches everything.
+  - Golden against the php74 baseline shows only the declared diff, on `php85` (Netlify, binding) and `php84`. `php86` is reported.
+  - The suite is green on 8.4, 8.5 and 8.6.
+  - There are no deprecations from `src/` or `tests/`. Vendor deprecations are listed.
+  - Each corpus site's build ends with the diagnostics summary. The summary shows the warnings that used to land in pages, merged and attributed to templates.
+- **Parallel:** runs alone.
 
 ### Wave 3: Events and build report (B, CLI output only)
 
@@ -134,6 +176,12 @@ Each wave is one branch off `modernize`, in its own worktree session. Thomas mer
 
 - **What:**
   - Build into a staging directory and swap it in atomically. Remove stale files.
+    - The live `build/` is not touched until the whole build has succeeded.
+    - Kept assets (js, css, fonts, webmanifest) are carried over into the staging directory.
+    - If anything fails, `build/` stays exactly as it was.
+  - `--strict`: if the build diagnostics (Wave 2) report any site warning, the build fails with exit code 1 and the summary.
+    - Because of staging, a strict failure never removes the live site. The staging build works as the dry run, in one pass.
+  - `--dry-run`: run the whole build against an in-memory filesystem (Flysystem 3), print the diagnostics, and write nothing.
   - Fix path handling: anchored prefixes and multibyte-safe case.
   - Make `PostMaker` write all 12 keys.
   - Make `MediaFolderBuilder` recursive.
