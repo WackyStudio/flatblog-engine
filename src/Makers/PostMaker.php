@@ -38,12 +38,21 @@ class PostMaker
         $path->push(Str::slug($name));
         $path = $path->implode('/');
 
+        // Every key PostEntityFactory requires, so the new post builds as it is.
         $this->writeNewFile($path . '/settings.yml', Yaml::dump([
             'title' => $name,
             'summary' => 'Create your post summary here...',
             'image' => 'Give a path to your post image here, like images/image.jpg',
             'content' => 'file:content.md',
-            'date' => CarbonImmutable::now()->format('Y-m-d')
+            'date' => CarbonImmutable::now()->format('Y-m-d'),
+            'thumbnail' => 'Give a path to your thumbnail here, like images/thumbnail.jpg',
+            'alt' => 'Describe the post image here...',
+            'featured_post' => false,
+            'seo_title' => $name,
+            'seo_description' => 'Create your SEO description here...',
+            'seo_keywords' => 'Add comma separated keywords here...',
+            'fb_url' => 'Give the URL to share on Facebook here...',
+            'header_image' => 'Give a path to your header image here, like images/header.jpg',
         ]));
 
         $this->writeNewFile($path . '/content.md', 'Post Contents');

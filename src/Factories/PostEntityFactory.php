@@ -78,8 +78,8 @@ class PostEntityFactory
         return new PostEntity(
             $settings['title'],
             $this->handlePostDate($rawEntity, $settings),
-            ucfirst($rawEntity->getSubDirectories()[1]),
-            $this->handlePostDestination($rawEntity->getSubDirectories()[0].'/'.$rawEntity->getSubDirectories()[1]),
+            $category = mb_ucfirst($rawEntity->getSubDirectories()[1]),
+            $this->handleCategoryLink($category),
             $settings['summary'],
             $settings['content'],
             $settings['image'],
@@ -118,6 +118,23 @@ class PostEntityFactory
         }
     }
 
+    /**
+     * The URL PostsBuilder writes the category page to: the posts prefix (`posts`
+     * when unset) and the slugified category name.
+     */
+    private function handleCategoryLink($category)
+    {
+        $prefix = $this->config->get('posts.prefix') !== null ? $this->config->get('posts.prefix') : 'posts';
+
+        return $prefix.'/'.$this->slugify->slugify($category);
+    }
+
+    /**
+     * Kept as it was, because it decides output paths: `posts/` is removed anywhere
+     * in the path, not only at the start, and strtolower() leaves non-ASCII letters
+     * alone. The path is already slugified, so neither matters unless a folder
+     * name inside it ends in `posts`. Anchoring it would move those pages.
+     */
     private function handlePostDestination($path){
 
         $basePath = str_replace('posts/', '', strtolower($path));

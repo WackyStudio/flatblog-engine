@@ -84,8 +84,7 @@ return function (Container $container) {
     SitemapBuilder::class => function($container){
         $rawPostsEntities = ($container[RawEntityFactory::class])->getEntitiesForDirectory('posts');
         $rawPagesEntities = ($container[RawEntityFactory::class])->getEntitiesForDirectory('pages');
-        return new SitemapBuilder($rawPostsEntities, $rawPagesEntities, $container[PostEntityFactory::class], $container[PageEntityFactory::class], $container['config'],
-            $container[Filesystem::class]);
+        return new SitemapBuilder($rawPostsEntities, $rawPagesEntities, $container[PostEntityFactory::class], $container[PageEntityFactory::class], $container['config']);
     },
     MediaFolderBuilder::class => function($container){
         return new MediaFolderBuilder($container[Filesystem::class]);

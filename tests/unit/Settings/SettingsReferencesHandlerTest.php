@@ -191,4 +191,38 @@ class SettingsReferencesHandlerTest extends TestCase
     }
 
 
+
+    #[Test]
+    public function a_file_reference_resolves_to_the_exact_path_before_a_nested_or_partial_match()
+    {
+        $fileSystem = $this->createFilesystem(['pages' => ['about' => [
+            'settings.yml' => 'template: page',
+            'content.md' => 'own content',
+            'intro.md' => 'own intro',
+            'extra-intro.md' => 'sorts first, contains intro.md',
+            'child' => ['settings.yml' => 'template: page', 'content.md' => 'child content'],
+        ]]]);
+        $handler = new SettingsReferencesHandler($fileSystem);
+
+        $settings = $handler->handleFileReferences(['content' => 'file:content.md', 'intro' => 'file:intro.md'], 'pages/about');
+
+        // Before Wave 6 both resolved to the first path containing the name:
+        // pages/about/child/content.md and pages/about/extra-intro.md.
+        $this->assertSame('pages/about/content.md', $settings['content']->getPath());
+        $this->assertSame('pages/about/intro.md', $settings['intro']->getPath());
+    }
+
+    #[Test]
+    public function a_file_reference_without_an_exact_match_still_finds_the_file_as_before()
+    {
+        $fileSystem = $this->createFilesystem(['posts' => ['news' => ['launch' => [
+            'settings.yml' => 'title: t',
+            'images' => ['hero.jpg' => 'jpg'],
+        ]]]]);
+        $handler = new SettingsReferencesHandler($fileSystem);
+
+        $settings = $handler->handleFileReferences(['image' => 'file:hero.jpg'], 'posts/news/launch');
+
+        $this->assertSame('posts/news/launch/images/hero.jpg', $settings['image']->getPath());
+    }
 }

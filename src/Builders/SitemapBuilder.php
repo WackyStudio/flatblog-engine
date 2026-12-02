@@ -1,7 +1,6 @@
 <?php
 namespace WackyStudio\Flatblog\Builders;
 
-use League\Flysystem\Filesystem;
 use WackyStudio\Flatblog\Contracts\BuilderContract;
 use WackyStudio\Flatblog\Core\Config;
 use WackyStudio\Flatblog\Entities\PageEntity;
@@ -33,34 +32,28 @@ class SitemapBuilder implements BuilderContract
      * @var Config
      */
     private $config;
-    /**
-     * @var Filesystem
-     */
-    private $filesystem;
-
-    public function __construct(array $rawPostsEntities, array $rawPagesEntities, PostEntityFactory $postEntityFactory, PageEntityFactory $pageEntityFactory, Config $config, Filesystem $filesystem)
+    public function __construct(array $rawPostsEntities, array $rawPagesEntities, PostEntityFactory $postEntityFactory, PageEntityFactory $pageEntityFactory, Config $config)
     {
         $this->rawPostsEntities = $rawPostsEntities;
         $this->rawPagesEntities = $rawPagesEntities;
         $this->postEntityFactory = $postEntityFactory;
         $this->pageEntityFactory = $pageEntityFactory;
         $this->config = $config;
-        $this->filesystem = $filesystem;
     }
     /**
-     * @inheritdoc
+     * @return array<string, string> Path in build/ => contents
      */
     public function build()
     {
         if($this->config->get('skip-sitemap') === true){
-            return;
+            return [];
         }
 
         $siteMap =  collect([])
             ->merge($this->getSitemapForPosts())
             ->merge($this->getSitemapForPages());
 
-        $this->filesystem->write('build/sitemap.txt', $siteMap->implode(PHP_EOL));
+        return ['sitemap.txt' => $siteMap->implode(PHP_EOL)];
     }
 
     protected function getSitemapForPosts()

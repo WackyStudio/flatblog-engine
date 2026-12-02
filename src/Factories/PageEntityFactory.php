@@ -22,6 +22,9 @@ class PageEntityFactory
         })->toArray();
 
 
+        // Kept as it was, because it decides output paths: `pages/` is removed anywhere
+        // in the path, and strtolower() leaves non-ASCII letters (Æ, Ø, Å) as they are.
+        // Anchoring the prefix or lowercasing multibyte letters would move existing pages.
         return new PageEntity($template, $attributes, str_replace('pages/', '', strtolower($rawEntity->getPath())));
     }
 
