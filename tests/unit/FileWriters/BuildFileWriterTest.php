@@ -72,7 +72,8 @@ class BuildFileWriterTest extends TestCase
 
         $this->assertSame('pdf bytes', $fileSystem->read('build/media/a.pdf'));
         $manifest = json_decode($fileSystem->read(BuildFileWriter::MANIFEST), true);
-        $this->assertSame(['version' => 2, 'hash' => 'xxh128', 'files' => ['media/a.pdf' => hash('xxh128', 'pdf bytes')]], $manifest);
+        $this->assertSame(['version' => 2, 'hash' => 'xxh128', 'files' => ['media/a.pdf' => hash('xxh128', 'pdf bytes')]], array_diff_key($manifest, ['stat' => true]));
+        $this->assertSame([], $manifest['stat'], 'Written this second: no stat recorded yet');
     }
 
     #[Test]
@@ -90,7 +91,7 @@ class BuildFileWriterTest extends TestCase
         $this->assertFalse($fileSystem->has('build/old.html'));
         $this->assertTrue($fileSystem->has('build/edited.html'));
         $manifest = json_decode($fileSystem->read(BuildFileWriter::MANIFEST), true);
-        $this->assertSame(['version' => 2, 'hash' => 'xxh128', 'files' => ['new/index.html' => hash('xxh128', 'new')]], $manifest);
+        $this->assertSame(['version' => 2, 'hash' => 'xxh128', 'files' => ['new/index.html' => hash('xxh128', 'new')]], array_diff_key($manifest, ['stat' => true]));
     }
 
     #[Test]
