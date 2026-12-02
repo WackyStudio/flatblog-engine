@@ -156,7 +156,7 @@ class WatchLoop
     private function touchesTemplates(array $paths): bool
     {
         foreach ($paths as $path) {
-            if (strpos('/' . str_replace('\\', '/', $path), '/resources/views/') !== false) {
+            if (strpos('/' . rtrim(str_replace('\\', '/', $path), '/') . '/', '/resources/views/') !== false) {
                 return true;
             }
         }

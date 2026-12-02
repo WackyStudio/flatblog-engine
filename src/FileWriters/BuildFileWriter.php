@@ -30,7 +30,7 @@ use WackyStudio\Flatblog\Output\SourceFile;
  * still has a file with the recorded size and mtime and the new content hashes
  * to the recorded hash, the file is not read again. A file changed by another
  * tool gets a new mtime (or size) and is compared by content as before. A stat
- * is only recorded for an mtime older than the second the manifest is saved
+ * is only recorded for an mtime older than the second publishing started
  * in: mtimes have whole seconds, so a later change in that same second could
  * keep both size and mtime.
  */
@@ -127,6 +127,9 @@ class BuildFileWriter
      */
     public function publish(BuildOutput $output, bool $clean = false): array
     {
+        // Before anything is checked or written: a stat is only trusted for an
+        // mtime older than this second (see the class comment).
+        $started = time();
         $plan = $this->plan($output, $clean);
         $files = $output->files();
 
@@ -151,7 +154,7 @@ class BuildFileWriter
                 'version' => self::MANIFEST_VERSION,
                 'hash' => self::HASH,
                 'files' => $plan['manifest'],
-                'stat' => $this->statsToRecord($plan),
+                'stat' => $this->statsToRecord($plan, $started),
             ],
             JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE
         ) . "\n");
@@ -201,20 +204,20 @@ class BuildFileWriter
     }
 
     /**
-     * Size and mtime of every published file whose mtime is older than now
-     * (see the class comment). Stats checked in plan() are reused.
+     * Size and mtime of every published file whose mtime is older than the
+     * second publishing started in (see the class comment). Stats checked in
+     * plan() are reused.
      *
      * @return array<string, int[]> path => [size, mtime]
      */
-    private function statsToRecord(array $plan): array
+    private function statsToRecord(array $plan, int $started): array
     {
-        $now = time();
         $stats = [];
 
         foreach (array_keys($plan['manifest']) as $path) {
             $stat = $plan['stat'][$path] ?? $this->statInBuild($path);
 
-            if ($stat !== null && $stat[1] < $now) {
+            if ($stat !== null && $stat[1] < $started) {
                 $stats[$path] = $stat;
             }
         }

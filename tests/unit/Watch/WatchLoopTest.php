@@ -126,12 +126,13 @@ class WatchLoopTest extends PHPUnit\Framework\TestCase
     #[Test]
     public function compiled_views_are_cleared_only_for_template_changes_and_plain_builds()
     {
-        $loop = $this->loop($this->runner(4));
-        $this->compiled->shouldReceive('clear')->times(3);
+        $loop = $this->loop($this->runner(5));
+        $this->compiled->shouldReceive('clear')->times(4);
 
         $loop->handle(['{"v":1,"type":"changed","paths":["posts/a/content.md","media/x.pdf"]}'], $this->notes);
         $loop->handle(['{"v":1,"type":"changed","paths":["resources/views/page.blade.php"]}'], $this->notes);
         $loop->handle(['{"v":1,"type":"changed","paths":["C:\\\\site\\\\resources\\\\views\\\\x.blade.php"]}'], $this->notes);
+        $loop->handle(['{"v":1,"type":"changed","paths":["resources/views"]}'], $this->notes);
         $loop->handle(['{"v":1,"type":"build"}'], $this->notes);
     }
 }

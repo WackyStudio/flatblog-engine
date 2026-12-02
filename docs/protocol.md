@@ -175,7 +175,11 @@ One JSON object per line (NDJSON, UTF-8, `\n`-terminated). Every message has `"v
 | `{"v":1,"type":"build"}` | build, without naming changes (use it for the first build) |
 | `{"v":1,"type":"shutdown"}` | exit with 0, without building |
 
-- **Paths** are site-relative (`posts/a/content.md`) or absolute. Forward slashes are expected; backslashes are accepted. Step 1 of Wave 4b always does a full build, so the paths are only checked against the restart rule. A later version may use them to skip work; send what really changed.
+- **Paths** are site-relative (`posts/a/content.md`) or absolute. Forward slashes are expected; backslashes are accepted. Every batch gets a full build today, and the paths are used for two things:
+  - the [restart rule](#restart-rule);
+  - **templates:** a path under `resources/views/` (or that folder itself) makes the engine drop Blade's compiled views before building. Blade notices template edits by whole-second mtimes and can miss a template saved twice in one second; recompiling avoids that. **A driver must report template changes by path, or send `build`**, which also drops them. A `changed` message that leaves out a template edit can be answered with the previous version of that template.
+
+  A later version may use the paths to skip work; send what really changed.
 - **Batches:** the engine reads every complete line that has arrived, then acts on all of them together, with at most one build. Messages that arrive while a build runs are read together after it and get one follow-up build. A driver therefore receives one `BuildStarted` … `BuildFinished`/`BuildFailed` envelope per batch it was given, or fewer when batches were combined. It can treat every `FileWritten`/`FileDeleted` as the answer to everything it sent before the `BuildStarted`.
 - In a batch, `shutdown` wins over everything else, then a restart, then a build.
 - **Rejected lines** (not JSON, no `type`, another `v`, `changed` without a list of string `paths`) and messages of an unknown `type` are ignored with a note on stderr. A newer driver can send new message types to an older engine.
@@ -243,4 +247,4 @@ Build finished · 39 files · 0.05 s
 
 - The dispatcher is a minimal PSR-14 implementation, `WackyStudio\Flatblog\Events\EventDispatcher`. It is wired as a shared service in `src/dependencies.php`. Every event implements `Events\BuildEvent` (`name()` and `payload()`), and `Reporting\JsonStream` serializes it.
 - `Builders\BuildRunner` owns the envelope (`BuildStarted` … terminal event). `Reporting\Reporters` attaches the console or JSON listeners for one command run; attaching again replaces them.
-- `Watch\WatchLoop` runs `watch --stdio`: `Watch\MessageReader` reads the batches, `Watch\RestartRule` decides about restarts, and every build goes through the same `BuildRunner`.
+- `Watch\WatchLoop` runs `watch --stdio`: `Watch\MessageReader` reads the batches, `Watch\RestartRule` decides about restarts, `Templates\CompiledViews` drops Blade's compiled views before template batches, and every build goes through the same `BuildRunner`.
