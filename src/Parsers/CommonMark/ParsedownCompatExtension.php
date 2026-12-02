@@ -56,21 +56,40 @@ class ParsedownCompatExtension implements ExtensionInterface
         $environment->addInlineParser(new ParsedownEmphasisParser(), 0);
         $environment->addDelimiterProcessor(new DoubleTildeStrikethroughProcessor());
         $environment->addRenderer(Strikethrough::class, new StrikethroughRenderer());
-        $environment->addEventListener(DocumentParsedEvent::class, [$this, 'linkBareUrls']);
-        $environment->addEventListener(DocumentParsedEvent::class, [$this, 'mergeAdjacentBlockQuotes']);
-        $environment->addEventListener(DocumentParsedEvent::class, [$this, 'trimCodeBlocks']);
-        $environment->addEventListener(DocumentParsedEvent::class, [$this, 'continueListsAndQuotesWithHtml']);
+        $environment->addEventListener(DocumentParsedEvent::class, [$this, 'onDocumentParsed']);
     }
 
-    public function continueListsAndQuotesWithHtml(DocumentParsedEvent $event): void
+    /**
+     * One walk over the document collects what the fixes below work on; the
+     * walk is a large share of the parse time, so it is not repeated per fix.
+     */
+    public function onDocumentParsed(DocumentParsedEvent $event): void
     {
-        $blocks = [];
+        $texts = $quotes = $code = $html = [];
         foreach ($event->getDocument()->iterator() as $node) {
-            if ($node instanceof HtmlBlock) {
-                $blocks[] = $node;
+            if ($node instanceof Text) {
+                if (stripos($node->getLiteral(), 'http') !== false && !$this->isInsideLink($node)
+                    && preg_match(self::BARE_URL, $node->getLiteral()) === 1) {
+                    $texts[] = $node;
+                }
+            } elseif ($node instanceof BlockQuote) {
+                $quotes[] = $node;
+            } elseif ($node instanceof FencedCode || $node instanceof IndentedCode) {
+                $code[] = $node;
+            } elseif ($node instanceof HtmlBlock) {
+                $html[] = $node;
             }
         }
 
+        $this->linkBareUrls($texts);
+        $this->mergeAdjacentBlockQuotes($quotes);
+        $this->trimCodeBlocks($code);
+        $this->continueListsAndQuotesWithHtml($html);
+    }
+
+    /** @param HtmlBlock[] $blocks */
+    private function continueListsAndQuotesWithHtml(array $blocks): void
+    {
         foreach ($blocks as $html) {
             $target = $html->previous();
             if (!($target instanceof ListBlock || $target instanceof BlockQuote)
@@ -86,26 +105,19 @@ class ParsedownCompatExtension implements ExtensionInterface
         }
     }
 
-    public function trimCodeBlocks(DocumentParsedEvent $event): void
+    /** @param array<FencedCode|IndentedCode> $blocks */
+    private function trimCodeBlocks(array $blocks): void
     {
-        foreach ($event->getDocument()->iterator() as $node) {
-            if ($node instanceof FencedCode || $node instanceof IndentedCode) {
-                $code = $node->getLiteral();
-                $code = substr($code, -1) === "\n" ? substr($code, 0, -1) : $code;
-                $node->setLiteral(preg_replace('/^[ \t]*$(?:\n[ \t]*$)*/m', '', $code));
-            }
+        foreach ($blocks as $node) {
+            $code = $node->getLiteral();
+            $code = substr($code, -1) === "\n" ? substr($code, 0, -1) : $code;
+            $node->setLiteral(preg_replace('/^[ \t]*$(?:\n[ \t]*$)*/m', '', $code));
         }
     }
 
-    public function linkBareUrls(DocumentParsedEvent $event): void
+    /** @param Text[] $texts text outside links that holds a bare URL */
+    private function linkBareUrls(array $texts): void
     {
-        $texts = [];
-        foreach ($event->getDocument()->iterator() as $node) {
-            if ($node instanceof Text && !$this->isInsideLink($node) && preg_match(self::BARE_URL, $node->getLiteral()) === 1) {
-                $texts[] = $node;
-            }
-        }
-
         foreach ($texts as $text) {
             $parts = preg_split(self::BARE_URL, $text->getLiteral(), -1, PREG_SPLIT_OFFSET_CAPTURE);
             preg_match_all(self::BARE_URL, $text->getLiteral(), $urls);
@@ -127,15 +139,9 @@ class ParsedownCompatExtension implements ExtensionInterface
         }
     }
 
-    public function mergeAdjacentBlockQuotes(DocumentParsedEvent $event): void
+    /** @param BlockQuote[] $quotes */
+    private function mergeAdjacentBlockQuotes(array $quotes): void
     {
-        $quotes = [];
-        foreach ($event->getDocument()->iterator() as $node) {
-            if ($node instanceof BlockQuote) {
-                $quotes[] = $node;
-            }
-        }
-
         foreach ($quotes as $quote) {
             $next = $quote->next();
             if ($quote->parent() === null || !$next instanceof BlockQuote) {
