@@ -23,7 +23,7 @@ FIXTURE_SRC="$REPO_ROOT/tests/fixtures/site"
 
 # Every build runs PHP with this timezone, whatever the binary's php.ini says.
 # Post dates that fall back to a settings.yml mtime depend on it.
-# pcre.jit=0: Herd PHP cannot allocate JIT memory under env -i and prints a
+# pcre.jit=0: Herd PHP failed to allocate JIT memory in harness runs and printed a
 # warning (with an absolute path) on the first preg call, which could land in
 # rendered HTML if that call happens inside a Blade render.
 TIMEZONE="${FLATBLOG_GOLDEN_TZ:-UTC}"

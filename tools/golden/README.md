@@ -139,15 +139,15 @@ Two consecutive 0.2.3 builds on php74 compare identical on all corpus sites and 
 
 - **Clock.** One corpus site renders `date('y')` in its footer, which is `26` in the baseline. From 1 January 2027, every page of that site differs from the baseline by that one string.
   - A fresh 0.2.3 rebuild shows the same change, so use the drift check (step 4) and compare candidates against the drift build.
-  - No other `date(`/`now()` use was found in the corpus views.
+  - A scan of all corpus `resources/views` for `date(`, `now()`, `time()`, `strtotime`, `mktime`, `strftime`, `DateTime`, `Carbon`/`Chronos`, `diffForHumans`, `getenv`, `$_SERVER`/`$_ENV`, `rand`, `shuffle` and `uniqid` found nothing else. No 2026 date appears anywhere in the baseline output.
 - **mtimes.** A post without `date:` is dated from its `settings.yml` mtime, and `rsync -a` keeps it.
   - Retaking a snapshot, or copying it without `-a`, changes those dates.
   - Every fixture post has an explicit `date:`, because git does not keep mtimes.
 - **Timezone.** Mtime-based dates go through `Chronos::createFromTimestamp`, which uses PHP's default timezone. The harness pins it to `-d date.timezone=UTC`, because php74 under Herd has it unset and php85 has it set to UTC. Override it with `FLATBLOG_GOLDEN_TZ`. Changing it invalidates the comparison.
 - **PHP warnings end up in the HTML.** In CLI PHP, `display_errors` writes to stdout. A warning raised inside a Blade render is captured into the page. One corpus site has such a warning in two pages (`Invalid argument supplied for foreach()`), with the absolute path of the compiled view in the scratch dir.
   - The harness does **not** suppress this, because it is real output.
-  - The warning text and default `error_reporting` differ between PHP 7.4 and 8.x, so expect this diff in Wave 2. Use step 5 to attribute it.
-- **PCRE JIT.** Herd's PHP cannot allocate JIT memory under the harness and prints a warning on the first `preg_*` call. The harness passes `-d pcre.jit=0` so the warning can never land in a page.
+  - The warning text and default `error_reporting` differ between PHP 7.4 and 8.x, so expect (not yet observed) a diff here in Wave 2. Use step 5 to attribute it.
+- **PCRE JIT.** Herd's PHP could not allocate JIT memory in the harness runs and prints a warning on the first `preg_*` call. The harness passes `-d pcre.jit=0` so the warning can never land in a page.
 - **Directory listing order.** Flysystem's Local adapter returns entries in `readdir` order, unsorted. That order feeds the sitemap, `dir:` arrays, the first-match `file:` lookup, which duplicate image name wins, and (because of the `sortByDesc` bug) post order on category pages.
   - It is stable on one filesystem, which is why scratch is always under `$FLATBLOG_GOLDEN_HOME`.
   - Builds on another filesystem type, or another OS, can differ without any engine change.
