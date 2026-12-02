@@ -6,6 +6,8 @@ use League\CommonMark\Event\DocumentParsedEvent;
 use League\CommonMark\Extension\CommonMark\Node\Block\BlockQuote;
 use League\CommonMark\Extension\CommonMark\Node\Inline\Link;
 use League\CommonMark\Extension\ExtensionInterface;
+use League\CommonMark\Extension\Strikethrough\Strikethrough;
+use League\CommonMark\Extension\Strikethrough\StrikethroughRenderer;
 use League\CommonMark\Node\Inline\Text;
 use League\CommonMark\Node\Node;
 
@@ -21,6 +23,8 @@ use League\CommonMark\Node\Node;
  *   Parsedown. Plain CommonMark makes one blockquote per `>` paragraph.
  * - HTML entities in text are written as the source spells them (see
  *   EntityPassthroughParser).
+ * - `~~text~~` is strikethrough, single tildes are text (use this extension
+ *   instead of StrikethroughExtension, not with it).
  */
 class ParsedownCompatExtension implements ExtensionInterface
 {
@@ -31,6 +35,8 @@ class ParsedownCompatExtension implements ExtensionInterface
     {
         // Ahead of CommonMark's EntityParser (priority 70).
         $environment->addInlineParser(new EntityPassthroughParser(), 75);
+        $environment->addDelimiterProcessor(new DoubleTildeStrikethroughProcessor());
+        $environment->addRenderer(Strikethrough::class, new StrikethroughRenderer());
         $environment->addEventListener(DocumentParsedEvent::class, [$this, 'linkBareUrls']);
         $environment->addEventListener(DocumentParsedEvent::class, [$this, 'mergeAdjacentBlockQuotes']);
     }

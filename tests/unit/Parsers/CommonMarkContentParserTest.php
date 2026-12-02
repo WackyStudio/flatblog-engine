@@ -43,6 +43,7 @@ class CommonMarkContentParserTest extends TestCase
             'blockquote' => ['> quote', "<blockquote>\n<p>quote</p>\n</blockquote>"],
             'fenced code' => ["```php\n<?php echo 1;\n```", "<pre><code class=\"language-php\">&lt;?php echo 1;\n</code></pre>"],
             'strikethrough' => ['~~gone~~', '<p><del>gone</del></p>'],
+            'single tildes stay text' => ['ca ~5 or ~10 min, a~b~c', '<p>ca ~5 or ~10 min, a~b~c</p>'],
             'heading attributes' => ['## Contact {#contact .lead}', '<h2 class="lead" id="contact">Contact</h2>'],
             'definition list' => ["Term\n: Definition", "<dl>\n<dt>Term</dt>\n<dd>Definition</dd>\n</dl>"],
             'angle-bracket autolink' => ['<https://a.example>', '<p><a href="https://a.example">https://a.example</a></p>'],

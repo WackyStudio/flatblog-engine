@@ -27,7 +27,6 @@ use League\CommonMark\Extension\Attributes\AttributesExtension;
 use League\CommonMark\Extension\CommonMark\CommonMarkCoreExtension;
 use League\CommonMark\Extension\DescriptionList\DescriptionListExtension;
 use League\CommonMark\Extension\Footnote\FootnoteExtension;
-use League\CommonMark\Extension\Strikethrough\StrikethroughExtension;
 use League\CommonMark\Extension\Table\TableExtension;
 use League\CommonMark\MarkdownConverter;
 use WackyStudio\Flatblog\Parsers\CommonMark\ParsedownCompatExtension;
@@ -55,7 +54,7 @@ return function (Container $container) {
     // Shared: building the CommonMark environment is far more expensive than
     // converting one file, and the parser is looked up once per Markdown file.
     // Markdown Extra features the sites use, plus Parsedown compatibility (see
-    // ParsedownCompatExtension). Raw HTML and all link schemes pass through
+    // ParsedownCompatExtension, which also provides ~~strikethrough~~). Raw HTML and all link schemes pass through
     // unchanged, and table alignment uses Parsedown's inline style.
     $container[MarkdownConverter::class] = function () {
         $environment = new Environment([
@@ -71,7 +70,6 @@ return function (Container $container) {
         ]);
         $environment->addExtension(new CommonMarkCoreExtension());
         $environment->addExtension(new TableExtension());
-        $environment->addExtension(new StrikethroughExtension());
         $environment->addExtension(new FootnoteExtension());
         $environment->addExtension(new AttributesExtension());
         $environment->addExtension(new DescriptionListExtension());
