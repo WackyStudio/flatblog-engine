@@ -13,6 +13,7 @@ The rules every wave must follow are in [CLAUDE.md](../CLAUDE.md).
 | Move to CommonMark (`league/commonmark` 2.x) | It is maintained and spec-compliant. This is a behaviour wave because some output will differ. |
 | Parallelism through amphp/parallel, behind a `TaskRunner` interface | Parallelism must stay optional. A sequential runner is the default. The spike showed ~3.2× on 8 cores for CPU-bound jobs. |
 | PHP: minimum 8.4, tested on 8.4, 8.5 and 8.6; Netlify sites use `PHP_VERSION=8.5` | PHP 8.4 has security support until Dec 2028. 8.6 (Nov 2026) must run without deprecations from day one. Code uses only syntax that works on 8.4, so no `\|>` or `clone with`. 8.5 is the primary benchmark target until the dependencies officially support 8.6. |
+| Engine stays PHP; the Vite plugin is TypeScript | Every site's templates are Blade with arbitrary PHP inside (`@php`, `date()`, `getenv()`, `json_decode(file_get_contents(…))`). A TypeScript engine could not run them unchanged, and byte-identical output would also mean re-implementing ParsedownExtra, Slugify and Symfony YAML quirks. The plugin gets native Vite integration through `flatblog watch --stdio` and NDJSON events. |
 | Blaze (`livewire/blaze`) postponed | It only compiles anonymous `<x-…>` components, and no site uses them. It also needs pieces of `laravel/framework`. Revisit if templates move to components. |
 
 ## Open decisions (Thomas)
@@ -212,7 +213,7 @@ Each wave is one branch off `modernize`, in its own worktree session. Thomas mer
 ### Wave 4c: Vite plugin and `@vite` directive (B, opt-in)
 
 - **`vite-plugin/`** in this repo:
-  - It is the npm package `vite-plugin-flatblog`, with its own `package.json`.
+  - It is the npm package `vite-plugin-flatblog`, written in TypeScript and shipped as compiled ESM with type declarations, with its own `package.json`.
   - It is marked `export-ignore` in `.gitattributes`, so Composer installs on Netlify never ship JavaScript.
   - It lives in the same repo so the protocol and the plugin change in one commit and can be tested end to end against the fixture site.
 - **Plugin, dev mode:**
