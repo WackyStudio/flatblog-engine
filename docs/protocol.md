@@ -1,6 +1,6 @@
 # Build event protocol (`--json`), version 1
 
-`flatblog build --json` reports the build as a stream of events instead of human output. Each event is one line of JSON on stdout (NDJSON). The stream is the language-neutral API for tools that drive the engine: the Vite plugin (`vite-plugin-flatblog`, Wave 4c) and, later, `flatblog watch --stdio` (Wave 4b), which will answer every batch of changes with the same events.
+`flatblog build --json` reports the build as a stream of events instead of human output. Each event is one line of JSON on stdout (NDJSON). The stream is the language-neutral API for tools that drive the engine: the Vite plugin (`vite-plugin-flatblog`, Wave 4c) and `flatblog watch --stdio` (Wave 4b), which answers every batch of changes with the same events. The messages `watch --stdio` reads on stdin are described under [Input](#input-watch---stdio).
 
 ## The stream
 
@@ -105,6 +105,18 @@ Each of them has one field: `path` (build-relative). For a dev-server reload, `F
 | `diagnostics` | `{site: int, engine: int}` | distinct issues by origin |
 | `timings` | `{stageMs, publishMs, totalMs}` | floats in milliseconds, rounded to 0.1. `stage` covers reading and rendering in memory; `publish` covers comparing with and writing to build/ (only planning for a dry run) |
 
+### `Ready` (watch only)
+
+`watch --stdio` has booted and reads messages on stdin. It is the first line, sent once, with no fields. It does not build anything by itself: send `build` for the first build.
+
+### `RestartRequired` (watch only)
+
+A changed path can't be picked up by the running process (see [Restart rule](#restart-rule)). This is the last line: the process then exits with 0 without building, and the driver starts a new one.
+
+| Field | Type | |
+|---|---|---|
+| `paths` | string[] | the changed paths that require the restart, as they were sent |
+
 ### `BuildFailed`
 
 build/ was not changed.
@@ -149,6 +161,64 @@ A `--strict` build with site warnings ends like this instead, and exits with 1:
 {"v":1,"event":"BuildFailed","reason":"strict","message":"Strict build failed: 3 site issues. build/ was not changed.","siteIssues":3}
 ```
 
+## Input (`watch --stdio`)
+
+`flatblog watch --stdio` is a long-running process. It boots once, then reads messages on stdin and answers with the events above on stdout, in the same format as `--json`: nothing but events on stdout, anything else on stderr. Each build is a full build in memory, published through the hash-compared writer, so only files whose content changed are written and get a `FileWritten`.
+
+### Messages
+
+One JSON object per line (NDJSON, UTF-8, `\n`-terminated). Every message has `"v": 1` and a `"type"`.
+
+| Message | Meaning |
+|---|---|
+| `{"v":1,"type":"changed","paths":["posts/News/x/content.md"]}` | these paths changed; build |
+| `{"v":1,"type":"build"}` | build, without naming changes (use it for the first build) |
+| `{"v":1,"type":"shutdown"}` | exit with 0, without building |
+
+- **Paths** are site-relative (`posts/a/content.md`) or absolute. Forward slashes are expected; backslashes are accepted. Step 1 of Wave 4b always does a full build, so the paths are only checked against the restart rule. A later version may use them to skip work; send what really changed.
+- **Batches:** the engine reads every complete line that has arrived, then acts on all of them together, with at most one build. Messages that arrive while a build runs are read together after it and get one follow-up build. A driver therefore receives one `BuildStarted` … `BuildFinished`/`BuildFailed` envelope per batch it was given, or fewer when batches were combined. It can treat every `FileWritten`/`FileDeleted` as the answer to everything it sent before the `BuildStarted`.
+- In a batch, `shutdown` wins over everything else, then a restart, then a build.
+- **Rejected lines** (not JSON, no `type`, another `v`, `changed` without a list of string `paths`) and messages of an unknown `type` are ignored with a note on stderr. A newer driver can send new message types to an older engine.
+- **A failed build** (`BuildFailed`, for example a template broken mid-edit) does not end the process. The exception's class, message and location go to stderr. The next batch builds again.
+- **End of input:** when stdin is closed, the process exits with 0.
+- The exit code is always 0 (shutdown, end of input, restart). A non-zero exit code means the process crashed.
+
+### Restart rule
+
+These changes need a new process, because the running one has already read or loaded them. They answer with `RestartRequired` and exit:
+
+- `config.yml` and `composer.lock` at the site root (a `config.yml` deeper in the site doesn't count);
+- anything under the site's `vendor/`;
+- the engine itself: its `src/`, the `flatblog` script and its `composer.json` and `composer.lock`. Symlinks are resolved, so an engine installed from a path repository is recognised by its real path too.
+
+### Evolution
+
+Input `v` follows the same rule as the output `v`: new message types and fields can appear without a version bump, and `v` changes only for a breaking change. An engine ignores messages with another `v`.
+
+### Example
+
+```
+← {"v":1,"event":"Ready"}
+→ {"v":1,"type":"build"}
+← {"v":1,"event":"BuildStarted","strict":false,"dryRun":false,"clean":false}
+← …
+← {"v":1,"event":"BuildFinished","dryRun":false,"files":39,"written":39,"unchanged":0,"deleted":0,…}
+→ {"v":1,"type":"changed","paths":["posts/News/second-update/content.md"]}
+← {"v":1,"event":"BuildStarted","strict":false,"dryRun":false,"clean":false}
+← …
+← {"v":1,"event":"FileWritten","path":"blog/news/second-update/index.html"}
+← {"v":1,"event":"FileUnchanged","path":"about/index.html"}
+← …
+← {"v":1,"event":"BuildFinished","dryRun":false,"files":39,"written":1,"unchanged":38,"deleted":0,…}
+→ {"v":1,"type":"changed","paths":["config.yml"]}
+← {"v":1,"event":"RestartRequired","paths":["config.yml"]}
+  (exit 0)
+```
+
+### `build --changed`
+
+`flatblog build --changed <path>…` is for external watchers (for example browserSync on Mix sites). It accepts the changed paths, site-relative or absolute, and combines with the other options, including `--json`. Today it does a normal full build; only files whose content changed are written. Paths without `--changed` are an error.
+
 ## Human output (without `--json`)
 
 The same events also drive the console:
@@ -172,4 +242,5 @@ Build finished · 39 files · 0.05 s
 ## Implementation notes
 
 - The dispatcher is a minimal PSR-14 implementation, `WackyStudio\Flatblog\Events\EventDispatcher`. It is wired as a shared service in `src/dependencies.php`. Every event implements `Events\BuildEvent` (`name()` and `payload()`), and `Reporting\JsonStream` serializes it.
-- `Builders\BuildRunner` owns the envelope (`BuildStarted` … terminal event). `Reporting\Reporters` attaches the console or JSON listeners for one command run.
+- `Builders\BuildRunner` owns the envelope (`BuildStarted` … terminal event). `Reporting\Reporters` attaches the console or JSON listeners for one command run; attaching again replaces them.
+- `Watch\WatchLoop` runs `watch --stdio`: `Watch\MessageReader` reads the batches, `Watch\RestartRule` decides about restarts, and every build goes through the same `BuildRunner`.

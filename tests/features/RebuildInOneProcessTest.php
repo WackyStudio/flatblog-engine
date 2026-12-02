@@ -153,6 +153,33 @@ class RebuildInOneProcessTest extends PHPUnit\Framework\TestCase
         $this->assertLessThan(256 * 1024, memory_get_usage() - $settled, 'Builds 11 to 50 keep at most 256 KB');
     }
 
+    #[Test]
+    public function a_template_saved_twice_in_one_second_is_picked_up_both_times()
+    {
+        $container = $this->container();
+        $loop = $container[WatchLoop::class];
+        $notes = new BufferedOutput();
+        $layout = $this->site . '/resources/views/layouts/base.blade.php';
+        $original = file_get_contents($layout);
+        $second = time() + 30;
+        $changed = ['{"v":1,"type":"changed","paths":["resources/views/layouts/base.blade.php"]}'];
+
+        $loop->handle(['{"v":1,"type":"build"}'], $notes);
+
+        // Pages and posts both render the layout, each with its own Blade: the
+        // second compile leaves the compiled view one second past the template.
+        foreach (['first', 'second', 'third'] as $save) {
+            file_put_contents($layout, str_replace('</body>', "<!-- {$save} save -->\n</body>", $original));
+            touch($layout, $second);
+            $loop->handle($changed, $notes);
+
+            foreach (['about/index.html', 'blog/index.html'] as $page) {
+                $this->assertStringContainsString("<!-- {$save} save -->", $this->buildFolder()[$page], "{$save} save, {$page}");
+            }
+        }
+        $this->assertSame('', $notes->fetch());
+    }
+
     private function container(): Container
     {
         $container = (new ApplicationFactory(require(__DIR__ . '/../../src/dependencies.php')))->boot()->getContainer();

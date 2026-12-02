@@ -7,6 +7,7 @@ use Throwable;
 use WackyStudio\Flatblog\Builders\BuildRunner;
 use WackyStudio\Flatblog\Events\Ready;
 use WackyStudio\Flatblog\Events\RestartRequired;
+use WackyStudio\Flatblog\Templates\CompiledViews;
 
 /**
  * `flatblog watch --stdio`: one process, many builds, driven by NDJSON messages
@@ -18,6 +19,9 @@ use WackyStudio\Flatblog\Events\RestartRequired;
  *
  * A failed build (a template broken mid-edit) is reported with BuildFailed and
  * the process keeps running; the exception itself goes to stderr.
+ *
+ * Before a batch that changed a template, or a plain `build`, Blade's compiled
+ * views are cleared, see CompiledViews.
  */
 class WatchLoop
 {
@@ -35,12 +39,17 @@ class WatchLoop
      * @var RestartRule
      */
     private $restartRule;
+    /**
+     * @var CompiledViews
+     */
+    private $compiledViews;
 
-    public function __construct(BuildRunner $runner, EventDispatcherInterface $events, RestartRule $restartRule)
+    public function __construct(BuildRunner $runner, EventDispatcherInterface $events, RestartRule $restartRule, CompiledViews $compiledViews)
     {
         $this->runner = $runner;
         $this->events = $events;
         $this->restartRule = $restartRule;
+        $this->compiledViews = $compiledViews;
     }
 
     /**
@@ -82,6 +91,7 @@ class WatchLoop
         clearstatcache();
 
         $build = false;
+        $plainBuild = false;
         $paths = [];
 
         foreach ($lines as $line) {
@@ -103,7 +113,7 @@ class WatchLoop
                 case 'shutdown':
                     return 0;
                 case 'build':
-                    $build = true;
+                    $build = $plainBuild = true;
                     break;
                 case 'changed':
                     if (!isset($message['paths']) || !is_array($message['paths'])
@@ -130,10 +140,28 @@ class WatchLoop
         }
 
         if ($build) {
+            if ($plainBuild || $this->touchesTemplates($paths)) {
+                $this->compiledViews->clear();
+            }
+
             $this->build($notes);
         }
 
         return null;
+    }
+
+    /**
+     * @param string[] $paths Site-relative or absolute.
+     */
+    private function touchesTemplates(array $paths): bool
+    {
+        foreach ($paths as $path) {
+            if (strpos('/' . str_replace('\\', '/', $path), '/resources/views/') !== false) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private function build(OutputInterface $notes)

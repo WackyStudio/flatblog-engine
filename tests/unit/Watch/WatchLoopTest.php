@@ -5,6 +5,7 @@ use WackyStudio\Flatblog\Builders\BuildRunner;
 use WackyStudio\Flatblog\Events\BuildEvent;
 use WackyStudio\Flatblog\Events\EventDispatcher;
 use WackyStudio\Flatblog\Events\ListenerProvider;
+use WackyStudio\Flatblog\Templates\CompiledViews;
 use WackyStudio\Flatblog\Watch\RestartRule;
 use WackyStudio\Flatblog\Watch\WatchLoop;
 
@@ -14,6 +15,7 @@ class WatchLoopTest extends PHPUnit\Framework\TestCase
 
     private $events = [];
     private $notes;
+    private $compiled;
 
     private function loop($runner): WatchLoop
     {
@@ -23,7 +25,10 @@ class WatchLoopTest extends PHPUnit\Framework\TestCase
         });
         $this->notes = new BufferedOutput();
 
-        return new WatchLoop($runner, new EventDispatcher($listeners), new RestartRule(__DIR__, dirname(__DIR__, 3)));
+        $this->compiled = Mockery::mock(CompiledViews::class);
+        $this->compiled->shouldReceive('clear')->byDefault();
+
+        return new WatchLoop($runner, new EventDispatcher($listeners), new RestartRule(__DIR__, dirname(__DIR__, 3)), $this->compiled);
     }
 
     private function runner(int $builds)
@@ -116,5 +121,17 @@ class WatchLoopTest extends PHPUnit\Framework\TestCase
         // The last line has no line end.
         $this->assertSame(0, $loop->run($this->stream("\n{\"v\":1,\"type\":\"build\"}"), $this->notes));
         $this->assertSame(['Ready'], $this->events);
+    }
+
+    #[Test]
+    public function compiled_views_are_cleared_only_for_template_changes_and_plain_builds()
+    {
+        $loop = $this->loop($this->runner(4));
+        $this->compiled->shouldReceive('clear')->times(3);
+
+        $loop->handle(['{"v":1,"type":"changed","paths":["posts/a/content.md","media/x.pdf"]}'], $this->notes);
+        $loop->handle(['{"v":1,"type":"changed","paths":["resources/views/page.blade.php"]}'], $this->notes);
+        $loop->handle(['{"v":1,"type":"changed","paths":["C:\\\\site\\\\resources\\\\views\\\\x.blade.php"]}'], $this->notes);
+        $loop->handle(['{"v":1,"type":"build"}'], $this->notes);
     }
 }

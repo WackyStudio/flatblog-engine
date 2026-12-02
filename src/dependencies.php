@@ -44,6 +44,7 @@ use WackyStudio\Flatblog\Settings\SettingsImportsHandler;
 use WackyStudio\Flatblog\Settings\SettingsParser;
 use WackyStudio\Flatblog\Settings\SettingsReferencesHandler;
 use WackyStudio\Flatblog\Site\Site;
+use WackyStudio\Flatblog\Templates\CompiledViews;
 use WackyStudio\Flatblog\Templates\LegacyBladeDirectives;
 use WackyStudio\Flatblog\Templates\TemplateRenderer;
 use WackyStudio\Flatblog\Watch\RestartRule;
@@ -218,7 +219,10 @@ return function (Container $container) {
         return new Watch;
     },
     WatchLoop::class => function($container){
-        return new WatchLoop($container[BuildRunner::class], $container[EventDispatcherInterface::class], $container[RestartRule::class]);
+        return new WatchLoop($container[BuildRunner::class], $container[EventDispatcherInterface::class], $container[RestartRule::class], $container[CompiledViews::class]);
+    },
+    CompiledViews::class => function($container){
+        return new CompiledViews($container[Filesystem::class]);
     },
     // The engine root is the folder that holds src/.
     RestartRule::class => function($container){
