@@ -22,7 +22,7 @@ HERD="$HOME/Library/Application Support/Herd/bin"   # php74 php80 … php86, com
 These hold after every commit. Each one can be checked.
 
 1. **Output is frozen.**
-   - Refactor waves must produce an empty golden-master diff.
+   - Refactor waves must produce an empty golden-master diff against the **latest reference** in `~/flatblog-golden/` (see the roadmap's Golden master section). Until Wave 2 merges, that is `baseline-0.2.3`.
    - Behaviour waves declare their expected diff in the PR, and Thomas approves it.
    - Baselines are never regenerated or edited.
 2. **The site format is frozen.** That covers `config.yml` and `settings.yml` keys, the `file:`, `dir:` and `@import(...)` syntax, the folder layout and the output URLs. New behaviour must be opt-in, and its default must reproduce the old output.
@@ -41,6 +41,7 @@ These hold after every commit. Each one can be checked.
    - Match the surrounding code style (PSR-2, per `CONTRIBUTING.md`).
    - Don't reformat lines you didn't change.
 9. **No new Composer dependency** unless the wave brief lists it.
+10. **The engine never depends on Node.** `vite-plugin/` (from Wave 4c) is the only JavaScript. It talks to the engine only through the CLI and its NDJSON events, and is `export-ignore`d from Composer installs.
 
 ## Agent rules
 

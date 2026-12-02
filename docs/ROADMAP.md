@@ -28,6 +28,9 @@ Everything lives **outside the repo** in `~/flatblog-golden/`. The repo is publi
 - **`corpus.txt`:** the paths of the real sites. There are four production sites, chosen because they build on 0.2.3.
 - **Frozen inputs:** `snapshots/<site>/`. Each site's source is copied **once**, including its current `build/` assets. mtimes are preserved (`rsync -a`), because a post with no `date:` falls back to its `settings.yml` mtime. Every build runs from a fresh copy of the snapshot, never from the live site repo.
 - **Baseline:** `baseline-0.2.3/<site>/`. It is the output of engine `0.2.3` (= `3953a08`, `master`) on PHP 7.4, stored with a sha256 manifest. It is never edited.
+- **Rolling reference:**
+  - When a wave whose diff was approved (Wave 2, 6, …) has merged, the orchestrator builds `modernize` on `php85` and stores it read-only as `reference-<wave>/`.
+  - Later waves compare against the **latest reference**, not the original baseline. Each reference records its predecessor and the approved diff that separates them, so the chain back to 0.2.3 stays auditable.
 - **Drift check:** the harness can rebuild 0.2.3 on php74 next to the candidate. If the fresh build doesn't match the stored manifest, the environment has drifted (clock, PHP build), not the engine. Templates that use the clock, such as a `date('y')` footer, show up here.
 - **Fixture site:** a synthetic fixture committed in the repo. Every post sets an explicit `date:`, because git doesn't keep mtimes.
 - **Measurements:** wall time and peak memory per site and per run. Waves 7 and 8 are gated on these numbers.
@@ -56,6 +59,10 @@ Each wave has a type:
 - **B (behaviour):** the expected diff is declared up front and approved by Thomas.
 
 Each wave is one branch off `modernize`, in its own worktree session. Thomas merges.
+
+**Execution order** (wave numbers are names, not order): 0 → 1 → 2 → 6 → 3 → 4 → 4b → 4c → 5 → 7 → 8 (conditional) → 9 → 10 (optional).
+
+**Goal behind 4b and 4c:** a change seen by Vite's file watcher rebuilds exactly what it affects. Only the HTML files and images that actually change are written. That gives a fast edit loop without giving up correctness.
 
 ### Wave 0: Golden-master harness (tooling)
 
@@ -157,6 +164,8 @@ Each wave is one branch off `modernize`, in its own worktree session. Thomas mer
 - **What:**
   - Add a PSR-14-style dispatcher with these events: `BuildStarted`, `EntityDiscovered`, `PageRendered`, `ImageProcessed`, `BuildFailed`, `BuildFinished`.
   - Add listeners for a progress bar, a `--json` log and a timing report.
+  - `--json` emits one JSON object per line (NDJSON) on stdout, with a versioned schema. It is the language-neutral API that the Vite plugin (Wave 4c) consumes.
+  - The Wave 2 diagnostics collector becomes a listener.
 - **Done when:** `build/` has an empty diff. Only the console output changes.
 
 ### Wave 4: Single-pass site model (R)
@@ -165,6 +174,61 @@ Each wave is one branch off `modernize`, in its own worktree session. Thomas mer
   - Parse content once into a `Site` model shared by all builders. Today posts and pages are parsed 3×.
   - Fix the O(n²) relations lookup and `buildCategoryList()` being recomputed for each page.
 - **Done when:** the golden diff is empty and time is measurably lower on the largest sites.
+
+### Wave 4b: Incremental builds (R for output, B for the CLI), in two steps
+
+**Step 1: warm watch.** This step can't go stale.
+- `flatblog watch --stdio` keeps the process and the parsed `Site` model warm.
+- On every change it does a full in-memory render and passes the result through Wave 6's hash-compared writer. Only files that actually changed are written.
+- Measure the latency on the largest corpus sites.
+
+**Step 2: render-skipping through a dependency graph.** Only if step 1's measured latency is too slow. Today a full build takes 0.07–1.7 s and step 1 removes the process boot, so step 2 may never be needed. "Under 100 ms" is a target, not a measurement. Step 2 is specified below.
+
+**Correctness invariant:** for any sequence of changes, an incremental build produces exactly the same `build/` as a full build. A test applies change sequences to the fixture and compares incremental against full output. This test is the definition of done. A dependency that is missed would leave stale pages, so this invariant beats speed.
+
+- **Dependency graph,** recorded during every build and stored in `temp/`. For each output file it lists the inputs read:
+  - the content files: `settings.yml`, Markdown, everything pulled in through `@import`, `file:` and `dir:` (including the directory listing itself for `dir:`)
+  - every Blade view rendered, including `@include`, `@extends` and components (captured through the view factory's creating/composing hooks)
+  - `config.yml`
+  - **collection deps:** the post index, category pages, pagination, related posts and the sitemap depend on the set of posts and on their list metadata (title, date, category, slug, summary, image), not on the bodies.
+- **Change classification:** given a set of changed paths:
+  - A body-only change to an entry re-renders that entry's page, plus any page recorded as rendering its body.
+  - A metadata change to an entry also re-renders the collection pages that list it.
+  - An added, removed or renamed entry, or a change to `config.yml`, is structural and triggers a full build.
+  - A template change re-renders every page whose render used that view.
+  - An image or media change copies or processes only that file. A change in an `images/` or `dir:` folder listing also re-renders pages that depend on the listing.
+  - Unknown paths fall back to a full build. Wrong-but-safe beats fast-but-stale.
+  - **Open mechanism:** there is no way yet to know which pages render another entry's body. A spike must solve this, or treat a body change as a metadata change.
+  - **Spike first:** check whether duncan3dc/blade's view hooks fire for `@include`, `@extends` and components. Templates that read files or `getenv()` directly are invisible to the graph, so the fallback rule applies to them.
+- **CLI:** `flatblog build --changed <path>…` handles one-shot incremental builds for any watcher, including browserSync on Mix sites. `flatblog watch --stdio` is a long-running process: the plugin sends changed paths as JSON lines, and the engine keeps the parsed `Site` model (Wave 4) and the graph warm in memory and answers with Wave 3 events.
+- **Writes** go through Wave 6's owned, hash-compared writer, so even an over-estimate rewrites nothing that didn't change.
+- **Production builds** (`flatblog build` without `--changed`, `vite build`, Netlify) are always full builds. Incremental is a dev-loop feature.
+- **Long-running process hygiene:**
+  - Call `clearstatcache()` per batch.
+  - Reset Blade's view-finder and factory caches.
+  - Install a fresh diagnostics collector per build.
+  - Restart automatically when `vendor/`, `config.yml` or the engine itself changes.
+
+### Wave 4c: Vite plugin and `@vite` directive (B, opt-in)
+
+- **`vite-plugin/`** in this repo:
+  - It is the npm package `vite-plugin-flatblog`, with its own `package.json`.
+  - It is marked `export-ignore` in `.gitattributes`, so Composer installs on Netlify never ship JavaScript.
+  - It lives in the same repo so the protocol and the plugin change in one commit and can be tested end to end against the fixture site.
+- **Plugin, dev mode:**
+  - It writes a hot file in `temp/` containing the dev-server URL, and removes it on close.
+  - Build mode is passed explicitly (`--vite=build`) and ignores the hot file. A stale hot file left by a crash therefore can never put dev-server URLs into production HTML. That matters especially for sites that commit `build/`.
+  - It hooks into Vite's watcher for `pages/`, `posts/`, `resources/views/`, `media/` and `config.yml`.
+  - It debounces and batches changes and sends them to `flatblog watch --stdio`, restarting the process if it dies.
+  - It triggers a browser reload only when an HTML file was actually written, and only for pages that changed.
+  - Engine diagnostics go to Vite's logger, and errors appear in Vite's browser error overlay.
+- **Plugin, build mode:** it runs a full `flatblog build --json` in `closeBundle`, once Vite has written its manifest.
+- **Engine:** a `@vite([...entries])` Blade directive.
+  - When the hot file exists, it emits `@vite/client` and dev module URLs.
+  - Otherwise it reads Vite's manifest and emits hashed `<script>`, `<link>` and preload tags, including the CSS imported by JS entries.
+  - The manifest path and base come from `config.yml` with sensible defaults.
+  - It replaces the scaffold's hand-written `getenv('VITE_PRODUCTION')` and `localhost:5173` block. That block also prints a stray `echo` into the page.
+- **Done when:** the fixture site with a Vite setup passes an end-to-end test in both dev mode (a change leads to exactly the expected files being written and a reload) and build mode. Switching the scaffold to the plugin happens during the rollout, not in this wave.
 
 ### Wave 5: CommonMark (B)
 
@@ -186,8 +250,10 @@ This wave fixes a problem sites hit today (Mix/Vite output deleted, workarounds 
       - files that were in the previous manifest but are no longer produced are deleted
     - Files the engine didn't write are never deleted, whatever their extension. That covers Mix and Vite output (css, js, `.vite/manifest.json`, hashed images, source maps), `robots.txt`, `sitemap.xml` and fonts. The build order between Mix/Vite and flatblog stops mattering, and the `cp sitemap.xml/robots.txt` workarounds in site build scripts become unnecessary.
     - Unchanged files keep their mtime. In watch mode (browserSync), only files that actually changed trigger a reload.
-    - **Migration:** when no manifest exists (the first build after upgrading), the files today's extension rule would delete count as engine-owned. That keeps the first build identical to the old behaviour.
-    - **Later, not in this wave:** skipping re-rendering of pages whose inputs didn't change. That needs dependency tracking (templates, `@import`, `file:`/`dir:`, cross-page lists).
+    - **No manifest means delete nothing.** `temp/` is git-ignored in every site, so a fresh Netlify clone never has a manifest. That build only writes; it never deletes. A Vite or Mix `manifest.json` therefore survives. A one-off `flatblog build --clean` applies today's extension rule once, for local folders that hold leftovers from the old engine.
+    - **Declared diff:** the golden harness always builds from a fresh copy without a manifest. Stale files that today's engine deletes, such as the fixture's `build/stale/index.html`, now stay.
+    - **Required test:** two builds in a row. The second build must keep foreign files and remove stale files the engine owns. The golden harness can't show this, because it wipes scratch.
+    - Skipping the re-render of pages whose inputs didn't change is Wave 4b.
   - `--strict`: if the build diagnostics (Wave 2) report any site warning, the build fails with exit code 1 and the summary.
     - Because of staging, a strict failure never removes the live site. The staging build works as the dry run, in one pass.
   - `--dry-run`: run the whole build against an in-memory filesystem (Flysystem 3), print the diagnostics, and write nothing.
@@ -203,6 +269,7 @@ This wave fixes a problem sites hit today (Mix/Vite output deleted, workarounds 
   - Make extensions case-insensitive, and add `jpeg` and `avif`.
   - Add opt-in nested output paths to avoid collisions.
   - Add opt-in resize and WebP/AVIF variants through GD or Imagick, chosen at runtime.
+  - **Content-hash cache:** processed variants are cached in `temp/` under the key (source sha256 + options). An unchanged image is never reprocessed, not even in a full build. Combined with Wave 6's hash-compared writes, an unchanged image is never rewritten either. In watch mode, Wave 4b processes only the image that changed.
 - **Gate:** the Wave 0 measurements.
 - **Done when:** existing sites have an empty diff with the defaults.
 
@@ -234,7 +301,7 @@ Only if templates move to anonymous components.
 
 ### Rollout
 
-Upgrade the sites one at a time to the new release. This happens after Waves 0–6. Each site uses its own snapshot as its baseline. Sites pinned at 0.0.1 or 0.1.1 each get their own baseline first.
+Upgrade the sites one at a time to the new release. Switch the scaffold (`flatblog-scaffold`, and `flatblog-package` if that is the current one) and Vite sites to `vite-plugin-flatblog` and `@vite`. This happens after Waves 0–6. Each site uses its own snapshot as its baseline. Sites pinned at 0.0.1 or 0.1.1 each get their own baseline first.
 
 ## Parallel-safety
 
@@ -246,4 +313,4 @@ These files are touched by most waves: `src/dependencies.php`, `src/Builders/*`.
 | Wave 9 (docs) | After Wave 8; can run alongside the rollout |
 | Wave 2 | No, runs alone |
 | Waves 3 + 5 | Possible, if Wave 5 touches only the parser class and one wiring line. Otherwise sequential. |
-| Waves 4, 6 and 7 | Sequential with each other |
+| Waves 4, 4b, 4c, 6 and 7 | Sequential with each other |
