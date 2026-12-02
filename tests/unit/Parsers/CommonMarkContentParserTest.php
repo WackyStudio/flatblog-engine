@@ -147,19 +147,19 @@ class CommonMarkContentParserTest extends TestCase
     }
 
     #[Test]
-    public function parsedown_stays_the_default_markdown_parser()
+    public function commonmark_is_the_default_markdown_parser()
     {
         $this->useConfig('site-domain: http://flatblog.dev');
 
-        $this->assertInstanceOf(MarkdownContentParser::class, $this->app->getContainer()->get('markdownParser'));
+        $this->assertInstanceOf(CommonMarkContentParser::class, $this->app->getContainer()->get('markdownParser'));
     }
 
     #[Test]
-    public function parsedown_is_used_when_there_is_no_config_file()
+    public function commonmark_is_used_when_there_is_no_config_file()
     {
         $this->useConfig(null);
 
-        $this->assertInstanceOf(MarkdownContentParser::class, $this->app->getContainer()->get('markdownParser'));
+        $this->assertInstanceOf(CommonMarkContentParser::class, $this->app->getContainer()->get('markdownParser'));
     }
 
     #[Test]
