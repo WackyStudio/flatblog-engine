@@ -1,5 +1,10 @@
 #!/usr/bin/env php
 <?php
+// --json: stdout carries only the event stream, so PHP's own messages go to stderr from the start.
+if (in_array('--json', $argv, true)) {
+    ini_set('display_errors', 'stderr');
+}
+
 foreach (array(__DIR__ . '/../../autoload.php', __DIR__ . '/../vendor/autoload.php', __DIR__ . '/vendor/autoload.php') as $file) {
     if (file_exists($file)) {
         require $file;

@@ -16,11 +16,19 @@ class DiagnosticsSummary
 
     public function write(BuildDiagnostics $diagnostics, OutputInterface $output)
     {
+        $this->writeEntries($diagnostics->entries(), $output);
+    }
+
+    /**
+     * @param array[] $entries In the shape of BuildDiagnostics::entries().
+     */
+    public function writeEntries(array $entries, OutputInterface $output)
+    {
         $site = [];
         $engine = [];
         $engineDeprecations = [];
 
-        foreach ($diagnostics->entries() as $entry) {
+        foreach ($entries as $entry) {
             if ($entry['site']) {
                 $site[] = $entry;
             } elseif ($this->isDeprecation($entry['severity'])) {

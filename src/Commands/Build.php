@@ -2,65 +2,29 @@
 namespace WackyStudio\Flatblog\Commands;
 
 use Symfony\Component\Console\Output\OutputInterface;
-use WackyStudio\Flatblog\Builders\Builder;
-use WackyStudio\Flatblog\Diagnostics\BuildDiagnostics;
-use WackyStudio\Flatblog\Diagnostics\DiagnosticsSummary;
-use WackyStudio\Flatblog\FileWriters\BuildFileWriter;
+use WackyStudio\Flatblog\Builders\BuildRunner;
+use WackyStudio\Flatblog\Reporting\Reporters;
 
 class Build
 {
 
     /**
-     * The whole site is built in memory first. build/ is only touched once that has
-     * succeeded (and, with --strict, raised no site issue), so a failed build leaves
-     * the live site as it was.
+     * Build the site (see BuildRunner) and report it on the console, or as an
+     * NDJSON event stream on stdout with --json (docs/protocol.md).
+     *
+     * @return int 0, or 1 when --strict found site issues. Exceptions keep the console's exit code.
      */
-    public function build(OutputInterface $output, Builder $builder, BuildFileWriter $writer, BuildDiagnostics $diagnostics, DiagnosticsSummary $summary,
-        $strict = false, $dryRun = false, $clean = false)
+    public function build(OutputInterface $output, BuildRunner $runner, Reporters $reporters,
+        $strict = false, $dryRun = false, $clean = false, $json = false)
     {
-        $output->writeln('Building...');
-        $staged = $builder->stage();
-
-        if ($strict && $diagnostics->siteEntries() !== []) {
-            $summary->write($diagnostics, $output);
-            $output->writeln('');
-            $output->writeln(sprintf(
-                '<error>Strict build failed: %d site %s. build/ was not changed.</error>',
-                count($diagnostics->siteEntries()),
-                count($diagnostics->siteEntries()) === 1 ? 'issue' : 'issues'
-            ));
-
-            return 1;
+        if ($json) {
+            // PHP's own messages outside the diagnostics collector would otherwise corrupt the stream.
+            ini_set('display_errors', 'stderr');
         }
 
-        if ($dryRun) {
-            $plan = $writer->plan($staged, $clean);
-            $output->writeln(sprintf(
-                '<info>Dry run:</info> would write %d, delete %d, leave %d unchanged. Nothing was written.',
-                count($plan['write']),
-                count($plan['delete']),
-                count($plan['unchanged'])
-            ));
+        $reporters->attach($output, (bool) $json);
 
-            if ($output->isVerbose()) {
-                foreach ($plan['write'] as $path) {
-                    $output->writeln("  write  build/{$path}");
-                }
-                foreach ($plan['delete'] as $path) {
-                    $output->writeln("  delete build/{$path}");
-                }
-            }
-
-            $summary->write($diagnostics, $output);
-
-            return 0;
-        }
-
-        $writer->publish($staged, $clean);
-        $output->writeln('<info>Finished</info>');
-        $summary->write($diagnostics, $output);
-
-        return 0;
+        return $runner->run((bool) $strict, (bool) $dryRun, (bool) $clean);
     }
 
 }

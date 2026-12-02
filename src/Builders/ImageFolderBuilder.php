@@ -2,8 +2,10 @@
 namespace WackyStudio\Flatblog\Builders;
 
 use League\Flysystem\Filesystem;
+use Psr\EventDispatcher\EventDispatcherInterface;
 use WackyStudio\Flatblog\Contracts\BuilderContract;
 use WackyStudio\Flatblog\Entities\RawEntity;
+use WackyStudio\Flatblog\Events\ImageProcessed;
 use WackyStudio\Flatblog\Filesystem\Listing;
 use WackyStudio\Flatblog\Output\SourceFile;
 
@@ -28,8 +30,14 @@ class ImageFolderBuilder implements BuilderContract
         'webp',
     ];
 
-    public function __construct(array $rawEntities, Filesystem $fileSystem)
+    /**
+     * @var EventDispatcherInterface|null
+     */
+    private $events;
+
+    public function __construct(array $rawEntities, Filesystem $fileSystem, ?EventDispatcherInterface $events = null)
     {
+        $this->events = $events;
         $this->rawEntities = $rawEntities;
         $this->fileSystem = $fileSystem;
     }
@@ -57,6 +65,10 @@ class ImageFolderBuilder implements BuilderContract
             if(!isset($images[$destination]))
             {
                 $images[$destination] = new SourceFile($image['path']);
+
+                if ($this->events !== null) {
+                    $this->events->dispatch(new ImageProcessed($image['path'], $destination));
+                }
             }
         });
 
