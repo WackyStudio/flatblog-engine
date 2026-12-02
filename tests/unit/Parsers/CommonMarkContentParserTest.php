@@ -128,7 +128,7 @@ class CommonMarkContentParserTest extends TestCase
     /**
      * Known gaps, not used anywhere in the Wave 5 corpus: `markdown="1"` is
      * kept as a plain attribute and abbreviation definitions stay as text.
-     * Sites that need them set `markdown: parsedown` in config.yml.
+     * Sites that need them keep the default parser (Parsedown).
      */
     #[Test]
     public function markdown_extra_abbreviations_and_markdown_attribute_are_not_supported()
@@ -147,19 +147,19 @@ class CommonMarkContentParserTest extends TestCase
     }
 
     #[Test]
-    public function commonmark_is_the_default_markdown_parser()
+    public function parsedown_stays_the_default_markdown_parser()
     {
         $this->useConfig('site-domain: http://flatblog.dev');
 
-        $this->assertInstanceOf(CommonMarkContentParser::class, $this->app->getContainer()->get('markdownParser'));
+        $this->assertInstanceOf(MarkdownContentParser::class, $this->app->getContainer()->get('markdownParser'));
     }
 
     #[Test]
-    public function commonmark_is_used_when_there_is_no_config_file()
+    public function parsedown_is_used_when_there_is_no_config_file()
     {
         $this->useConfig(null);
 
-        $this->assertInstanceOf(CommonMarkContentParser::class, $this->app->getContainer()->get('markdownParser'));
+        $this->assertInstanceOf(MarkdownContentParser::class, $this->app->getContainer()->get('markdownParser'));
     }
 
     #[Test]

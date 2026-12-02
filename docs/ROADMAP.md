@@ -236,6 +236,7 @@ Each wave is one branch off `modernize`, in its own worktree session. Thomas mer
 
 - **What:** swap the parser behind `ContentParserContract`.
   - Configure it to match Markdown Extra where sites rely on it (tables, footnotes, attributes, `markdown="1"`).
+- **Outcome:** CommonMark is opt-in per site (`markdown: commonmark` in `config.yml`); ParsedownExtra stays the default. The default flips only in a later major release, once every site has been checked during rollout.
 - **Done when:** the declared diff has been reviewed by Thomas.
 
 ### Wave 6: Safe builds and correct paths (B), runs right after Wave 2

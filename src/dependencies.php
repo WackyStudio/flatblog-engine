@@ -153,14 +153,15 @@ return function (Container $container) {
       return new ContentParserManager($container['contentParsers'], $container[Filesystem::class], $container);
     },
 
-    // config.yml `markdown:` picks the Markdown parser. Read lazily, and only
-    // when config.yml exists, so parsing Markdown never requires it.
+    // config.yml `markdown:` picks the Markdown parser. ParsedownExtra stays the
+    // default so existing sites build unchanged; `markdown: commonmark` opts in.
+    // Read lazily, and only when config.yml exists.
     'markdownParser' => function($container){
         $choice = null;
         if ($container[Filesystem::class]->fileExists('config.yml')) {
             $choice = $container['config']->get('markdown');
         }
-        $choice = $choice ?? 'commonmark';
+        $choice = $choice ?? 'parsedown';
         switch ($choice) {
             case 'commonmark':
                 return $container[CommonMarkContentParser::class];
