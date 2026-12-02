@@ -321,11 +321,34 @@ This wave fixes a problem sites hit today (Mix/Vite output deleted, workarounds 
   - `flatblog explain <path>`: which outputs a source file affects
   - `flatblog schema`: JSON Schema for `config.yml` and `settings.yml`, for editors and agents
   - `create:page` and `create:post`: produce complete, valid files
-- **MCP: deferred, not built.** Agents with a shell (Claude Code, Codex) use the CLI's `--json` directly. For clients without a shell (Claude Desktop chat, content editors), off-the-shelf servers already cover it: `@modelcontextprotocol/server-filesystem` for files, or Desktop Commander for files plus `flatblog check`/`build`. `@netlify/mcp` helps with deploys and `PHP_VERSION`. `docs/cli.md` gets a short "Using flatblog from Claude Desktop" section showing that setup. If a dedicated `flatblog mcp` is ever needed, build it as a thin wrapper over the CLI with the official PHP SDK (`mcp/sdk`, 0.x as of Nov 2026), not hand-rolled JSON-RPC.
+- **`flatblog mcp`: content editing from Claude Desktop.** Thomas or a colleague tells Claude Desktop "create a new page", "remove all posts" or "pull every image into this page", and it does the work.
+  - **Built** as a stdio MCP server on the official PHP SDK (`mcp/sdk`, pinned). It is a thin layer over the same services the CLI uses. Each client starts its own process per site, so no ports are involved.
+  - **Tools:**
+    - `site_info`
+    - `list_content`
+    - `read_entry`
+    - `create_page` and `create_post`, which write complete, valid settings
+    - `update_entry`, for settings keys and Markdown content
+    - `delete_entries`
+    - `add_images`: copies files from a given path into an entry's `images/` and references them
+    - `check`
+    - `build`, which returns the changed output files
+  - **Resources:** the `docs/*.md` files.
+  - **Safety:**
+    - Every path is confined to the site root.
+    - Destructive or bulk tools (`delete_entries`, multi-entry updates) run as a dry run first and return a summary. They act only when called again with the `confirm` token from that summary.
+    - Each mutating call ends with `check`, and reports `git status` when the site is a git repo, so every change can be reviewed and undone.
+  - **Setup:**
+    - `flatblog agents:init` also prints a ready-to-paste Claude Desktop config entry (`php vendor/bin/flatblog mcp --site <path>`) and writes `.mcp.json` for Claude Code.
+    - Codex gets the equivalent `config.toml` snippet in `docs/agents.md`.
+    - A one-click Desktop Extension bundle (`.mcpb`) is a later option.
+  - **Tests:** an MCP client test drives each tool against a copy of the fixture site.
+  - Clients that should not get write tools can still use the off-the-shelf servers (`@modelcontextprotocol/server-filesystem`, Desktop Commander) with the CLI. `@netlify/mcp` helps with deploys.
 - **Done when:**
   - Every documented rule is covered by the fixture site or a test.
   - No doc file exceeds its size budget.
   - A scripted scenario works: in a fresh copy of the scaffold, run `agents:init`, then `create:post` and `create:page`, then `check --json`, and the result has no diagnostics.
+  - The same scenario runs through `flatblog mcp`: create a page and a post, add images, delete posts (dry run, then confirm), and build cleanly.
 
 ### Wave 10: Blaze (deferred)
 
