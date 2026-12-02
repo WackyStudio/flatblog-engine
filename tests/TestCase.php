@@ -3,6 +3,7 @@ use League\Flysystem\Filesystem;
 use League\Flysystem\InMemory\InMemoryFilesystemAdapter;
 use Silly\Application;
 use WackyStudio\Flatblog\Core\ApplicationFactory;
+use WackyStudio\Flatblog\Site\Site;
 
 class TestCase extends PHPUnit\Framework\TestCase
 {
@@ -16,6 +17,14 @@ class TestCase extends PHPUnit\Framework\TestCase
 
         $this->app = (new ApplicationFactory(require(__DIR__ . '/../src/dependencies.php')))->boot();
 
+    }
+
+    /**
+     * A new Site read through the container, the way a build gets one.
+     */
+    protected function siteModel(): Site
+    {
+        return $this->app->getContainer()[Site::class];
     }
 
     public function createVirtualFilesystemForPosts($structure = null)

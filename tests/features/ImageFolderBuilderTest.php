@@ -25,15 +25,9 @@ class ImageFolderBuilderTest extends TestCase
         $this->app->getContainer()[Filesystem::class] = function() use($fileSystem){
             return $fileSystem;
         };
-        $rawPageEntities = ($this->app->getContainer()[RawEntityFactory::class])->getEntitiesForDirectory('pages');
-        $rawPostEntities = ($this->app->getContainer()[RawEntityFactory::class])->getEntitiesForDirectory('posts');
+        $imageFolderBuilder = new ImageFolderBuilder();
 
-        $rawEntities = collect([])->merge($rawPageEntities)->merge($rawPostEntities)->toArray();
-
-
-        $imageFolderBuilder = new ImageFolderBuilder($rawEntities, $fileSystem);
-
-        $images = $imageFolderBuilder->build();
+        $images = $imageFolderBuilder->build($this->siteModel());
 
         $this->assertEquals([
             'images/aboutImage.jpg' => 'pages/about/images/aboutImage.jpg',

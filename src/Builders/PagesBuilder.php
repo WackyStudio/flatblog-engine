@@ -1,27 +1,15 @@
 <?php
 namespace WackyStudio\Flatblog\Builders;
 
-use Illuminate\Support\Collection;
-use Psr\EventDispatcher\EventDispatcherInterface;
 use WackyStudio\Flatblog\Contracts\BuilderContract;
 use WackyStudio\Flatblog\Core\Config;
 use WackyStudio\Flatblog\Entities\PageEntity;
-use WackyStudio\Flatblog\Entities\RawEntity;
-use WackyStudio\Flatblog\Events\EntityDiscovered;
-use WackyStudio\Flatblog\Factories\PageEntityFactory;
+use WackyStudio\Flatblog\Site\Site;
 use WackyStudio\Flatblog\Templates\TemplateRenderer;
 
 class PagesBuilder implements BuilderContract
 {
 
-    /**
-     * @var array
-     */
-    private $rawEntities;
-    /**
-     * @var PageEntityFactory
-     */
-    private $pageEntityFactory;
     /**
      * @var TemplateRenderer
      */
@@ -31,20 +19,8 @@ class PagesBuilder implements BuilderContract
      */
     private $config;
 
-    /**
-     * @var Collection
-     */
-    private $pages;
-    /**
-     * @var EventDispatcherInterface|null
-     */
-    private $events;
-
-    public function __construct(array $rawEntities, PageEntityFactory $pageEntityFactory, TemplateRenderer $renderer, Config $config, ?EventDispatcherInterface $events = null)
+    public function __construct(TemplateRenderer $renderer, Config $config)
     {
-        $this->events = $events;
-        $this->rawEntities = $rawEntities;
-        $this->pageEntityFactory = $pageEntityFactory;
         $this->renderer = $renderer;
         $this->config = $config;
     }
@@ -52,9 +28,9 @@ class PagesBuilder implements BuilderContract
     /**
      * @inheritdoc
      */
-    public function build()
+    public function build(Site $site)
     {
-        return $this->getPages()->flatMap(function (PageEntity $pageEntity) {
+        return collect($site->pages())->flatMap(function (PageEntity $pageEntity) {
             if($pageEntity->destination() == $this->config->get('pages.frontpage'))
             {
                 return ['_frontpage' => $this->renderer->render($pageEntity->template, $pageEntity->getAttributes(), '/')];
@@ -62,24 +38,5 @@ class PagesBuilder implements BuilderContract
 
             return [$pageEntity->destination() => $this->renderer->render($pageEntity->template, $pageEntity->getAttributes(), $pageEntity->destination().'/')];
         });
-    }
-
-    private function getPages()
-    {
-        if($this->pages === null)
-        {
-            $this->pages = collect($this->rawEntities)->transform(function (RawEntity $rawEntity) {
-               $page = $this->pageEntityFactory->make($rawEntity);
-
-               if ($this->events !== null) {
-                   $url = $page->destination() == $this->config->get('pages.frontpage') ? '/' : '/'.$page->destination().'/';
-                   $this->events->dispatch(new EntityDiscovered(EntityDiscovered::PAGE, $rawEntity->getPath(), $url));
-               }
-
-               return $page;
-            });
-        }
-
-        return $this->pages;
     }
 }

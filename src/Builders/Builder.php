@@ -4,6 +4,7 @@ namespace WackyStudio\Flatblog\Builders;
 use Psr\Container\ContainerInterface;
 use WackyStudio\Flatblog\FileWriters\BuildFileWriter;
 use WackyStudio\Flatblog\Output\BuildOutput;
+use WackyStudio\Flatblog\Site\Site;
 
 class Builder
 {
@@ -51,19 +52,23 @@ class Builder
 
     /**
      * Run every builder and collect the output in memory. build/ is not touched.
+     *
+     * Every builder reads the same Site, a new one for each build, so content is
+     * parsed once per build and nothing carries over to the next one.
      */
     public function stage(): BuildOutput
     {
         $output = new BuildOutput();
+        $site = $this->container->get(Site::class);
 
         $output->putPages(collect($this->buildersWithContentToBeWritten)
-            ->flatMap(function ($builderClass) {
-                return ( $this->container->get($builderClass) )->build();
+            ->flatMap(function ($builderClass) use ($site) {
+                return ( $this->container->get($builderClass) )->build($site);
             })
             ->toArray());
 
         foreach ($this->buildersWithOwnFiles as $builderClass) {
-            $output->putFiles(( $this->container->get($builderClass) )->build());
+            $output->putFiles(( $this->container->get($builderClass) )->build($site));
         }
 
         return $output;

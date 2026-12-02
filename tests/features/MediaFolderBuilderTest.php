@@ -15,8 +15,8 @@ class MediaFolderBuilderTest extends TestCase
             return $fileSystem;
         };
 
-        $builder = new MediaFolderBuilder($fileSystem);
-        $files = $builder->build();
+        $builder = new MediaFolderBuilder();
+        $files = $builder->build($this->siteModel());
 
         $this->assertEquals([
             'media/archive.zip' => 'media/archive.zip',
@@ -35,14 +35,15 @@ class MediaFolderBuilderTest extends TestCase
             return $fileSystem;
         };
 
-        $builder = new MediaFolderBuilder($fileSystem);
-        $this->assertSame([], $builder->build());
+        $builder = new MediaFolderBuilder();
+        $this->assertSame([], $builder->build($this->siteModel()));
     }
 
     #[Test]
     public function it_copies_subfolders_of_media_recursively_keeping_their_paths()
     {
         $fileSystem = $this->createFilesystem([
+            'config.yml' => 'site-domain: http://flatblog.dev',
             'media' => [
                 'top.pdf' => 'top',
                 'press' => [
@@ -52,7 +53,11 @@ class MediaFolderBuilderTest extends TestCase
             ],
         ]);
 
-        $files = (new MediaFolderBuilder($fileSystem))->build();
+        $this->app->getContainer()[Filesystem::class] = function() use($fileSystem){
+            return $fileSystem;
+        };
+
+        $files = (new MediaFolderBuilder())->build($this->siteModel());
 
         $this->assertEquals([
             'media/press/2026/report.pdf' => 'media/press/2026/report.pdf',

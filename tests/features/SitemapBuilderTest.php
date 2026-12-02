@@ -16,12 +16,11 @@ class SitemapBuilderTest extends TestCase
             return $fileSystem;
         };
 
-        $rawPostsEntities = ($this->app->getContainer()[RawEntityFactory::class])->getEntitiesForDirectory('posts');
-        $rawPagesEntities = ($this->app->getContainer()[RawEntityFactory::class])->getEntitiesForDirectory('pages');
+        $site = $this->siteModel();
 
-        $builder = new SitemapBuilder($rawPostsEntities, $rawPagesEntities, $this->app->getContainer()[PostEntityFactory::class], $this->app->getContainer()[PageEntityFactory::class], $this->app->getContainer()['config']);
+        $builder = new SitemapBuilder($this->app->getContainer()['config']);
 
-        $files = $builder->build();
+        $files = $builder->build($site);
 
         $this->assertSame(['sitemap.txt'], array_keys($files));
         $this->assertEquals(implode(PHP_EOL, [
@@ -45,12 +44,11 @@ class SitemapBuilderTest extends TestCase
             return $fileSystem;
         };
 
-        $rawPostsEntities = ($this->app->getContainer()[RawEntityFactory::class])->getEntitiesForDirectory('posts');
-        $rawPagesEntities = ($this->app->getContainer()[RawEntityFactory::class])->getEntitiesForDirectory('pages');
+        $site = $this->siteModel();
 
-        $builder = new SitemapBuilder($rawPostsEntities, $rawPagesEntities, $this->app->getContainer()[PostEntityFactory::class], $this->app->getContainer()[PageEntityFactory::class], $this->app->getContainer()['config']);
+        $builder = new SitemapBuilder($this->app->getContainer()['config']);
 
-        $this->assertSame([], $builder->build());
+        $this->assertSame([], $builder->build($site));
 
     }
 }

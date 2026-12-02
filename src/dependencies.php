@@ -42,6 +42,7 @@ use WackyStudio\Flatblog\Reporting\Reporters;
 use WackyStudio\Flatblog\Settings\SettingsImportsHandler;
 use WackyStudio\Flatblog\Settings\SettingsParser;
 use WackyStudio\Flatblog\Settings\SettingsReferencesHandler;
+use WackyStudio\Flatblog\Site\Site;
 use WackyStudio\Flatblog\Templates\LegacyBladeDirectives;
 use WackyStudio\Flatblog\Templates\TemplateRenderer;
 
@@ -121,27 +122,24 @@ return function (Container $container) {
         });
     },
     PostsBuilder::class => function($container){
-        $rawEntities = ($container[RawEntityFactory::class])->getEntitiesForDirectory('posts');
-        return new PostsBuilder($rawEntities, $container[PostEntityFactory::class], $container[TemplateRenderer::class], $container['config'], $container[EventDispatcherInterface::class]);
+        return new PostsBuilder($container[TemplateRenderer::class], $container['config']);
     },
     PagesBuilder::class => function($container){
-        $rawEntities = ($container[RawEntityFactory::class])->getEntitiesForDirectory('pages');
-        return new PagesBuilder($rawEntities, $container[PageEntityFactory::class], $container[TemplateRenderer::class], $container['config'], $container[EventDispatcherInterface::class]);
+        return new PagesBuilder($container[TemplateRenderer::class], $container['config']);
     },
     ImageFolderBuilder::class => function($container){
-        $rawEntities = collect([])
-            ->merge(($container[RawEntityFactory::class])->getEntitiesForDirectory('posts'))
-            ->merge(($container[RawEntityFactory::class])->getEntitiesForDirectory('pages'))
-            ->toArray();
-        return new ImageFolderBuilder($rawEntities, $container[Filesystem::class], $container[EventDispatcherInterface::class]);
+        return new ImageFolderBuilder($container[EventDispatcherInterface::class]);
     },
     SitemapBuilder::class => function($container){
-        $rawPostsEntities = ($container[RawEntityFactory::class])->getEntitiesForDirectory('posts');
-        $rawPagesEntities = ($container[RawEntityFactory::class])->getEntitiesForDirectory('pages');
-        return new SitemapBuilder($rawPostsEntities, $rawPagesEntities, $container[PostEntityFactory::class], $container[PageEntityFactory::class], $container['config']);
+        return new SitemapBuilder($container['config']);
     },
     MediaFolderBuilder::class => function($container){
-        return new MediaFolderBuilder($container[Filesystem::class]);
+        return new MediaFolderBuilder;
+    },
+
+    // The content of one build, read once and shared by every builder (see Builder::stage()).
+    Site::class => function($container){
+        return new Site($container[RawEntityFactory::class], $container[PostEntityFactory::class], $container[PageEntityFactory::class], $container[Filesystem::class], $container['config'], $container[EventDispatcherInterface::class]);
     },
 
     // Factories

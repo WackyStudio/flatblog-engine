@@ -64,8 +64,6 @@ class PathFixesTest extends TestCase
         };
 
         return new PostsBuilder(
-            $container[RawEntityFactory::class]->getEntitiesForDirectory('posts'),
-            $container[PostEntityFactory::class],
             $container[TemplateRenderer::class],
             $container['config']
         );
@@ -90,7 +88,7 @@ class PathFixesTest extends TestCase
     public function every_category_link_points_at_a_category_page_that_is_written($prefix, $categoryRoot)
     {
         $builder = $this->postsBuilder($this->site($prefix));
-        $categoryPages = array_keys($builder->buildSingleCategories()->toArray());
+        $categoryPages = array_keys($builder->buildSingleCategories($this->siteModel())->toArray());
 
         $links = array_map(function (PostEntity $post) {
             return $post->categoryLink;
