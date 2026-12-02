@@ -18,12 +18,20 @@ use WackyStudio\Flatblog\Output\SourceFile;
  * - A file is deleted only when the previous build wrote it (it is in the manifest),
  *   this build no longer produces it, and it still holds what the engine wrote.
  * - Without a manifest nothing is deleted. A fresh clone never has temp/.
- * - The manifest (path => sha256 of what was written) is saved last.
+ * - The manifest (path => hash of what was written) is saved last.
+ *
+ * Hashes are xxh128 (manifest version 2): sha256 of every source image cost up
+ * to a second per build on image-heavy sites, and the hash only has to notice
+ * changes, not resist attacks. A version 1 manifest (sha256) from an earlier
+ * build is still read, so the first build after upgrading deletes stale files too.
  */
 class BuildFileWriter
 {
     const BUILD_DIRECTORY = 'build';
     const MANIFEST = 'temp/build-manifest.json';
+    const MANIFEST_VERSION = 2;
+    const HASH = 'xxh128';
+    const LEGACY_HASH = 'sha256';
 
     /**
      * Extensions the engine before Wave 6 never deleted. Used only by --clean.
@@ -71,8 +79,10 @@ class BuildFileWriter
 
         $delete = [];
 
-        foreach ($this->previousManifest() ?? [] as $path => $hash) {
-            if (!isset($manifest[$path]) && $this->hashInBuild($path) === $hash) {
+        $previous = $this->previousManifest();
+
+        foreach ($previous['files'] ?? [] as $path => $hash) {
+            if (!isset($manifest[$path]) && $this->hashInBuild($path, $previous['hash']) === $hash) {
                 $delete[] = $path;
             }
         }
@@ -120,7 +130,7 @@ class BuildFileWriter
 
         ksort($plan['manifest'], SORT_STRING);
         $this->filesystem->write(self::MANIFEST, json_encode(
-            ['version' => 1, 'files' => $plan['manifest']],
+            ['version' => self::MANIFEST_VERSION, 'hash' => self::HASH, 'files' => $plan['manifest']],
             JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE
         ) . "\n");
 
@@ -135,7 +145,7 @@ class BuildFileWriter
     }
 
     /**
-     * @return array<string, string>|null Null when there is no usable manifest.
+     * @return array{hash: string, files: array<string, string>}|null Null when there is no usable manifest.
      */
     private function previousManifest()
     {
@@ -149,9 +159,19 @@ class BuildFileWriter
             return null;
         }
 
-        return array_filter($manifest['files'], function ($hash, $path) {
-            return is_string($path) && is_string($hash);
-        }, ARRAY_FILTER_USE_BOTH);
+        // Version 1 manifests have no `hash` and hold sha256.
+        $algorithm = $manifest['hash'] ?? self::LEGACY_HASH;
+
+        if (!is_string($algorithm) || !in_array($algorithm, [self::HASH, self::LEGACY_HASH], true)) {
+            return null;
+        }
+
+        return [
+            'hash' => $algorithm,
+            'files' => array_filter($manifest['files'], function ($hash, $path) {
+                return is_string($path) && is_string($hash);
+            }, ARRAY_FILTER_USE_BOTH),
+        ];
     }
 
     /**
@@ -182,16 +202,16 @@ class BuildFileWriter
     private function hashStaged($file): string
     {
         if ($file instanceof SourceFile) {
-            return $this->hashStream($file->path());
+            return $this->hashStream($file->path(), self::HASH);
         }
 
-        return hash('sha256', $file);
+        return hash(self::HASH, $file);
     }
 
     /**
      * @return string|null Null when build/ has no file at $path.
      */
-    private function hashInBuild(string $path)
+    private function hashInBuild(string $path, string $algorithm = self::HASH)
     {
         $buildPath = $this->buildPath($path);
 
@@ -199,15 +219,15 @@ class BuildFileWriter
             return null;
         }
 
-        return $this->hashStream($buildPath);
+        return $this->hashStream($buildPath, $algorithm);
     }
 
-    private function hashStream(string $path): string
+    private function hashStream(string $path, string $algorithm): string
     {
         $stream = $this->filesystem->readStream($path);
 
         try {
-            $context = hash_init('sha256');
+            $context = hash_init($algorithm);
             hash_update_stream($context, $stream);
 
             return hash_final($context);

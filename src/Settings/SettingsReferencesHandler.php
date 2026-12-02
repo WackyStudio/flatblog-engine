@@ -1,6 +1,7 @@
 <?php
 namespace WackyStudio\Flatblog\Settings;
 
+use Illuminate\Support\Collection;
 use League\Flysystem\Filesystem;
 use WackyStudio\Flatblog\Exceptions\DirectoryReferenceInSettingsNotFoundException;
 use WackyStudio\Flatblog\Exceptions\FileReferencedInSettingsNotFoundException;
@@ -24,7 +25,18 @@ class SettingsReferencesHandler
 
     public function handleFileReferences($settingsContent, $settingsFilePath)
     {
-        return collect($settingsContent)->transform(function ($setting, $key) use($settingsFilePath, $settingsContent){
+        $listing = null;
+
+        return $this->resolveFileReferences($settingsContent, $settingsFilePath, $listing);
+    }
+
+    /**
+     * @param Collection|null $listing The entity folder's deep listing, read on the
+     *                                 first reference and reused for the others.
+     */
+    private function resolveFileReferences($settingsContent, $settingsFilePath, &$listing)
+    {
+        return collect($settingsContent)->transform(function ($setting, $key) use($settingsFilePath, $settingsContent, &$listing){
 
             if($setting === null){
                 $setting = '';
@@ -34,7 +46,9 @@ class SettingsReferencesHandler
             {
                 $fileBasename = explode('file:', $setting)[1];
 
-                $listing = collect(Listing::contents($this->filesystem, $settingsFilePath, true));
+                if ($listing === null) {
+                    $listing = collect(Listing::contents($this->filesystem, $settingsFilePath, true));
+                }
 
                 // The file at exactly <entity folder>/<reference> wins.
                 $file = $listing->first(function($file) use($fileBasename, $settingsFilePath){
@@ -61,7 +75,7 @@ class SettingsReferencesHandler
 
             if(is_array($setting))
             {
-                return $this->handleFileReferences($setting, $settingsFilePath);
+                return $this->resolveFileReferences($setting, $settingsFilePath, $listing);
             }
 
             return $setting;
