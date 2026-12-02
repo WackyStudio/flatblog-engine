@@ -12,11 +12,12 @@ The rules every wave must follow are in [CLAUDE.md](../CLAUDE.md).
 | Modernize in PHP, no Rust rewrite | Blade templates in every site are the lock-in. The bottlenecks are architectural (content is parsed 3×, nothing is cached), not the language. Laravel Rust (Dec 2026) is a web framework without Blade or static site generation. |
 | Move to CommonMark (`league/commonmark` 2.x) | It is maintained and spec-compliant. This is a behaviour wave because some output will differ. |
 | Parallelism through amphp/parallel, behind a `TaskRunner` interface | Parallelism must stay optional. A sequential runner is the default. The spike showed ~3.2× on 8 cores for CPU-bound jobs. |
+| PHP: minimum 8.4, tested on 8.4, 8.5 and 8.6 | PHP 8.4 has security support until Dec 2028. 8.6 (Nov 2026) must run without deprecations from day one. Code uses only syntax that works on 8.4, so no `\|>` or `clone with`. 8.5 is the primary benchmark target until the dependencies officially support 8.6. |
 | Blaze (`livewire/blaze`) postponed | It only compiles anonymous `<x-…>` components, and no site uses them. It also needs pieces of `laravel/framework`. Revisit if templates move to components. |
 
 ## Open decisions (Thomas)
 
-- **Minimum PHP version.** The proposal is 8.3. First confirm what Netlify's build image offers (the `PHP_VERSION` env var) and which extensions it has. `intl` has been missing there before.
+- **Build environment.** Before Wave 2, confirm that wherever sites are built (Netlify's `PHP_VERSION`, or locally) offers PHP 8.4 and the extensions we need. `intl` has been missing on Netlify before.
 - **Expected CommonMark diff.** This is decided after Wave 5 shows the actual diff.
 - **Image URL scheme.** Nested paths would avoid collisions, but they change URLs, so the change has to be opt-in.
 
@@ -85,7 +86,7 @@ Each wave is one branch off `modernize`, in its own worktree session. Thomas mer
 
 ### Wave 2: PHP floor and dependencies (R)
 
-- **What:** set the minimum PHP version (open decision above) and upgrade dependencies, one commit each:
+- **What:** set `"php": "^8.4"` and upgrade the dependencies, one commit each:
   - PHPUnit and Mockery latest
   - `tightenco/collect` → `illuminate/collections`
   - `symfony/yaml` latest
@@ -99,7 +100,8 @@ Each wave is one branch off `modernize`, in its own worktree session. Thomas mer
 - **Already verified:** `@import(...)` is resolved before YAML parsing, and no corpus `settings.yml` has a bare value starting with `@`.
 - **Before planning:** run `composer why-not` to find versions that span both 7.4 and 8.x, so commit order can keep the suite runnable.
 - **Done when:**
-  - The suite passes on the floor PHP and on 8.5.
+  - The suite passes on `php84`, `php85` and `php86`, with no deprecation notices on 8.6.
+  - `composer why-not php 8.6` is clean, or every blocking package is listed in the report.
   - The golden diff is empty, comparing the new engine on new PHP against the baseline.
   - A `php` constraint is in `composer.json`.
 - **Parallel:** run this wave alone, because it touches everything.

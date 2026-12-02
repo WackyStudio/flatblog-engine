@@ -7,13 +7,14 @@ Modernization work happens on the `modernize` branch and follows [docs/ROADMAP.m
 ## Environment (macOS, Herd)
 
 ```bash
-HERD="$HOME/Library/Application Support/Herd/bin"   # php74 php80 … php85, composer
+HERD="$HOME/Library/Application Support/Herd/bin"   # php74 php80 … php86, composer
 "$HERD/php74" "$HERD/composer" install                # quote: the path has a space
 "$HERD/php74" vendor/bin/phpunit
 ```
 
 - Every worktree runs its own `composer install`. Never symlink or copy `vendor/` from another checkout, because the autoloader resolves to the wrong paths.
 - Until Wave 2 lands, the toolchain is PHP 7.4 with PHPUnit 5.7.
+- The system `php` is 8.5, and it stays that way because other projects depend on it. Always call versions explicitly through Herd: `"$HERD/php84"`, `"$HERD/php85"`, `"$HERD/php86"`. Never change Herd's global PHP version.
 - macOS has no `timeout`. zsh `echo` mangles backslashes, so write files with heredocs.
 
 ## Invariants
