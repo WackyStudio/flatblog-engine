@@ -159,7 +159,9 @@ The output embeds absolute paths. The warning text above, for example, includes 
 - Every build of a site uses the same `scratch/<name>/` path, whatever `--engine` and `--out` are.
 - Baseline and candidate builds must therefore run with the same `FLATBLOG_GOLDEN_HOME`, on the same machine layout.
 
-A side effect is that two builds can't run at the same time. Run builds one after another, even from different worktrees.
+A side effect is that two builds can't share a scratch dir at the same time.
+
+Since Wave 2, PHP warnings no longer print into pages, and `reference-wave2` contains no scratch paths. Parallel sessions can therefore each use their own scratch dir: `FLATBLOG_GOLDEN_SCRATCH=$HOME/flatblog-golden/scratch-<wave>`. Snapshots and references stay shared. If a diff ever shows nothing but a scratch path, this is the cause.
 
 ## The fixture site
 
