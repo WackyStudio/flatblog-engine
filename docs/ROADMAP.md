@@ -61,7 +61,7 @@ Each wave has a type:
 
 Each wave is one branch off `modernize`, in its own worktree session. Thomas merges.
 
-**Execution order** (wave numbers are names, not order): 0 → 1 → 2 → 6 → 3 → 4 → 4b → 4c → 5 → 5b → 7 → 8 (conditional) → 9 → 10 (optional).
+**Execution order** (wave numbers are names, not order): 0 → 1 → 2 → 6 → 3 → 5 → 4 → 5b → 4b → 4c → 7 → 9 (agent-ready, last before release) → release. Wave 8 is dropped and Wave 10 is deferred; see their entries.
 
 **Goal behind 4b and 4c:** a change seen by Vite's file watcher rebuilds exactly what it affects. Only the HTML files and images that actually change are written. That gives a fast edit loop without giving up correctness.
 
@@ -286,37 +286,63 @@ This wave fixes a problem sites hit today (Mix/Vite output deleted, workarounds 
 - **Gate:** the Wave 0 measurements.
 - **Done when:** existing sites have an empty diff with the defaults.
 
-### Wave 8: Parallel builds (R, conditional)
+### Wave 8: Parallel builds (dropped)
 
-- **What:**
-  - Add a `TaskRunner` interface. `SequentialRunner` is the default, and `AmpRunner` (amphp/parallel) is used when it is available.
-  - Workers report back through events from Wave 3.
-- **Gate:** only start this wave if the measurements show it pays on real sites.
-- **Done when:** the golden diff is empty with both runners and the speedup is reported.
+**Decision after Wave 4:** builds take 0.1–1.4 s on all 12 sites. In watch mode (Wave 4b), only changed files are written. A worker pool's startup cost would be about as large as the whole build, so this wave is dropped. Reopen it only if a future site is an order of magnitude bigger. The amphp spike and the `TaskRunner` idea stay documented here for that case.
 
-### Wave 9: Documentation (after the upgrade)
+### Wave 9: Agent-ready (last wave before release)
 
-Write the docs against the finished engine, so they describe what is actually there.
+**Goal:** the engine, and every site built with it, is easy to work with from any coding agent: Claude Code, Claude Desktop, Codex CLI and Codex Desktop, Cursor, and others. Write this against the finished engine, so it describes what is actually there.
 
-- **Site format reference:**
-  - `config.yml`
-  - `settings.yml` for pages and posts, with every key and its default
-  - `file:`, `dir:` and `@import(...)`
-  - template variables for each template
-  - the output URL rules
-  - known quirks
-- **Agent guide:** how to build and adjust a site. This could also ship as a skill in the private `flatblog-package` scaffold, so site projects get it automatically.
-- **Done when:** every documented rule is covered by the fixture site or a test.
+- **Docs as small Markdown files.** Each file covers one topic, is at most about 150 lines (roughly 2k tokens), and puts its rules first, then examples, then gotchas. `docs/README.md` is a one-screen index that says which file answers which question, so an agent reads only what it needs and context windows stay small.
+  - `config-yml.md`
+  - `settings-yml.md`: pages and posts, every key, its default, and whether it is required
+  - `references.md`: `file:`, `dir:` and `@import(...)`
+  - `templates.md`: the Blade 5.2 subset, plus the variables each template receives
+  - `urls.md`: output paths, slugs, categories and pagination
+  - `images-and-media.md`
+  - `markdown.md`: CommonMark, the compat behaviour, the `markdown: parsedown` escape hatch, and unsupported Markdown Extra features
+  - `vite.md`
+  - `cli.md`
+  - `diagnostics.md`
+  - `protocol.md` (exists)
+  - `upgrading.md`
+  - `troubleshooting.md`
+- **One source of agent instructions.**
+  - `AGENTS.md` is the cross-tool standard, read natively by Codex and many others. It becomes the single file for engine-development rules: today's invariants and agent rules.
+  - `CLAUDE.md` shrinks to an import of `AGENTS.md` plus Claude-only notes, so the two can't drift.
+- **A site-side agent kit.** `flatblog agents:init` writes the following into a site, and never overwrites an existing file unless given `--force`:
+  - an `AGENTS.md`: this site's folders, commands and conventions, linking to the engine docs under `vendor/wackystudio/flatblog-engine/docs/`
+  - a `CLAUDE.md` that imports it
+  - a Claude Code skill, `.claude/skills/flatblog/SKILL.md`
+- **A machine-friendly CLI.** Each command has `--json` output:
+  - `flatblog check`: a full validation without writing, giving structured diagnostics with `file:line` and a fix hint
+  - `flatblog list`: pages, posts and categories, each as source → URL → output file
+  - `flatblog explain <path>`: which outputs a source file affects
+  - `flatblog schema`: JSON Schema for `config.yml` and `settings.yml`, for editors and agents
+  - `create:page` and `create:post`: produce complete, valid files
+- **MCP (optional, decide once the CLI exists):** `flatblog mcp` is a stdio MCP server that exposes `check`, `list`, `explain`, `build`, `create` and the docs as resources. It is one integration that Claude Code, Claude Desktop and Codex all speak, and a thin wrapper over the CLI.
+- **Done when:**
+  - Every documented rule is covered by the fixture site or a test.
+  - No doc file exceeds its size budget.
+  - A scripted scenario works: in a fresh copy of the scaffold, run `agents:init`, then `create:post` and `create:page`, then `check --json`, and the result has no diagnostics.
 
-### Wave 10: Blaze (optional, later)
+### Wave 10: Blaze (deferred)
 
-Since Wave 2, `LegacyBladeDirectives` keeps `<x-…>` tags as plain text. Blaze would first need a per-site opt-in to modern Blade.
+Since Wave 2, `LegacyBladeDirectives` keeps `<x-…>` tags as plain text, and no site uses components. Blaze would first need a per-site opt-in to modern Blade.
 
-Only if templates move to anonymous components.
+### Release and migration
 
-### Rollout
-
-Upgrade the sites one at a time to the new release. Switch the scaffold (`flatblog-scaffold`, and `flatblog-package` if that is the current one) and Vite sites to `vite-plugin-flatblog` and `@vite`. This happens after Waves 0–6. Each site uses its own snapshot as its baseline. Sites pinned at 0.0.1 or 0.1.1 each get their own baseline first.
+Thomas cuts the release; the orchestrator prepares it but doesn't do it.
+- `docs/upgrading.md` covers:
+  - Netlify `PHP_VERSION=8.5`
+  - `composer require`
+  - removing the `cp sitemap.xml/robots.txt` workarounds
+  - the PHP warnings that now appear in the build summary instead of in pages
+  - the `markdown: parsedown` escape hatch
+  - the optional Vite plugin
+- **Sites are not rolled out one by one.** Each site migrates when it next needs work. All 12 known sites already build on the new engine (golden corpus).
+- Never set Netlify's `PHP_VERSION` to 8.x on a site that still runs the old engine, because warnings would print into its pages.
 
 ## Parallel-safety
 
@@ -325,7 +351,7 @@ These files are touched by most waves: `src/dependencies.php`, `src/Builders/*`.
 | Pair | Parallel? |
 |---|---|
 | Waves 0 + 1 | Yes |
-| Wave 9 (docs) | After Wave 8; can run alongside the rollout |
+| Wave 9 (agent-ready) | Last; after 4c and 7 |
 | Wave 2 | No, runs alone |
 | Waves 3 + 5 | Possible, if Wave 5 touches only the parser class and one wiring line. Otherwise sequential. |
 | Waves 4, 4b, 4c, 6 and 7 | Sequential with each other |

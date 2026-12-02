@@ -22,7 +22,7 @@ HERD="$HOME/Library/Application Support/Herd/bin"   # php74 php80 … php86, com
 These hold after every commit. Each one can be checked.
 
 1. **Output is frozen.**
-   - Refactor waves must produce an empty golden-master diff against the **latest reference** in `~/flatblog-golden/` (see the roadmap's Golden master section). That is currently `reference-wave6`.
+   - Refactor waves must produce an empty golden-master diff against the **latest reference** in `~/flatblog-golden/` (see the roadmap's Golden master section). That is currently `reference-wave5b` (12 sites + fixture).
    - Behaviour waves declare their expected diff in the PR, and Thomas approves it.
    - Baselines are never regenerated or edited.
 2. **The site format is frozen.** That covers `config.yml` and `settings.yml` keys, the `file:`, `dir:` and `@import(...)` syntax, the folder layout and the output URLs. New behaviour must be opt-in, and its default must reproduce the old output.
