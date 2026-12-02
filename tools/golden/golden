@@ -1,0 +1,284 @@
+#!/usr/bin/env bash
+#
+# Golden-master harness for flatblog-engine. See tools/golden/README.md.
+#
+#   golden snapshot
+#   golden build --engine <checkout> --php <bin> --out <dir> [--only <name>[,<name>...]]
+#   golden compare [--names-only] <a> <b>
+#
+# Written for the bash 3.2 that ships with macOS. No PHPUnit, no Composer.
+
+set -u
+set -o pipefail
+
+GOLDEN_HOME="${FLATBLOG_GOLDEN_HOME:-$HOME/flatblog-golden}"
+CORPUS="$GOLDEN_HOME/corpus.txt"
+SNAPSHOTS="$GOLDEN_HOME/snapshots"
+SCRATCH="$GOLDEN_HOME/scratch"
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+REPO_ROOT="$(cd "$SCRIPT_DIR/../.." && pwd)"
+FIXTURE_NAME="fixture"
+FIXTURE_SRC="$REPO_ROOT/tests/fixtures/site"
+
+# Every build runs PHP with this timezone, whatever the binary's php.ini says.
+# Post dates that fall back to a settings.yml mtime depend on it.
+# pcre.jit=0: Herd PHP cannot allocate JIT memory under env -i and prints a
+# warning (with an absolute path) on the first preg call, which could land in
+# rendered HTML if that call happens inside a Blade render.
+TIMEZONE="${FLATBLOG_GOLDEN_TZ:-UTC}"
+
+die() { echo "golden: $*" >&2; exit 2; }
+note() { echo "golden: $*" >&2; }
+
+usage() {
+    sed -n '3,9p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
+    exit 2
+}
+
+# Prints "name<TAB>path" for each corpus line; skips blanks and comments.
+corpus_entries() {
+    [ -f "$CORPUS" ] || die "no corpus file at $CORPUS"
+    awk '!/^[[:space:]]*(#|$)/ { name=$1; $1=""; sub(/^[[:space:]]+/, ""); print name "\t" $0 }' "$CORPUS"
+}
+
+# ---------------------------------------------------------------- snapshot
+
+cmd_snapshot() {
+    [ $# -eq 0 ] || die "snapshot takes no arguments"
+    mkdir -p "$SNAPSHOTS"
+    local name src dest failed=0
+    while IFS="$(printf '\t')" read -r name src; do
+        [ "$name" != "$FIXTURE_NAME" ] || die "'$FIXTURE_NAME' is reserved for the fixture site"
+        dest="$SNAPSHOTS/$name"
+        if [ -e "$dest" ]; then
+            note "$name: snapshot exists, leaving it alone ($dest)"
+            continue
+        fi
+        if [ ! -f "$src/config.yml" ]; then
+            note "$name: $src has no config.yml, skipped"
+            failed=1
+            continue
+        fi
+        note "$name: copying $src"
+        # -a keeps mtimes: a post without date: is dated by its settings.yml mtime.
+        # build/ is kept on purpose: the engine leaves js/css/fonts in it.
+        if ! rsync -a \
+            --exclude='/.git' --exclude='/vendor/' --exclude='/node_modules/' --exclude='/temp/' \
+            "$src/" "$dest.partial/"; then
+            rm -rf "$dest.partial"
+            note "$name: rsync failed"
+            failed=1
+            continue
+        fi
+        {
+            echo "source: $src"
+            echo "taken: $(date -u '+%Y-%m-%dT%H:%M:%SZ')"
+            echo "git: $(git -C "$src" rev-parse HEAD 2>/dev/null || echo none)"
+            echo "git-dirty: $(git -C "$src" status --porcelain 2>/dev/null | wc -l | tr -d ' ') paths"
+        } > "$dest.partial.source"
+        mv "$dest.partial" "$dest"
+        mv "$dest.partial.source" "$SNAPSHOTS/$name.source.txt"
+    done < <(corpus_entries)
+    return $failed
+}
+
+# ---------------------------------------------------------------- build
+
+write_manifest() {
+    # $1 = directory, output on stdout: "<sha256>  <relative path>", byte-sorted.
+    ( cd "$1" && find . -type f -print0 | LC_ALL=C sort -z | xargs -0 shasum -a 256 ) \
+        | sed 's#  \./#  #'
+}
+
+build_site() {
+    local name="$1" src="$2" engine="$3" php="$4" out="$5"
+    local work="$SCRATCH/$name" dest="$out/$name" status
+
+    mkdir -p "$dest"
+    # Same scratch path for every build of a site, whatever --engine and --out
+    # are, so anything that leaks the working directory stays identical.
+    rm -rf "$work"
+    mkdir -p "$SCRATCH"
+    rsync -a "$src/" "$work/" || { note "$name: rsync to scratch failed"; return 1; }
+    # Blade writes its compile cache to temp/; snapshots and the fixture don't carry it.
+    mkdir -p "$work/temp"
+
+    note "$name: building"
+    (
+        cd "$work" && env -i \
+            PATH="/usr/bin:/bin:/usr/sbin:/sbin" \
+            HOME="$HOME" \
+            LC_ALL=C \
+            /usr/bin/time -l -o "$dest/time.txt" \
+            "$php" -d date.timezone="$TIMEZONE" -d pcre.jit=0 "$engine/flatblog" build \
+            > "$dest/stdout.txt" 2> "$dest/stderr.txt"
+    )
+    status=$?
+    echo "$status" > "$dest/exit_status"
+
+    if [ -d "$work/build" ]; then
+        rsync -a "$work/build/" "$dest/build/"
+    else
+        mkdir -p "$dest/build"
+    fi
+    write_manifest "$dest/build" > "$dest/manifest.sha256"
+
+    local wall rss
+    wall="$(awk '/ real / { print $1; exit }' "$dest/time.txt" 2>/dev/null)"
+    rss="$(awk '/maximum resident set size/ { print $1; exit }' "$dest/time.txt" 2>/dev/null)"
+    printf 'wall_seconds\t%s\npeak_rss_bytes\t%s\n' "${wall:-?}" "${rss:-?}" > "$dest/metrics.txt"
+    printf '%s\t%s\t%s\t%s\t%s\n' "$name" "$status" "${wall:-?}" "${rss:-?}" \
+        "$(wc -l < "$dest/manifest.sha256" | tr -d ' ')" >> "$out/summary.tsv"
+
+    if [ "$status" -ne 0 ]; then
+        note "$name: exit $status, see $dest/stderr.txt and $dest/stdout.txt"
+        return 1
+    fi
+    return 0
+}
+
+in_list() {
+    # in_list <needle> <comma,separated,list>
+    case ",$2," in *",$1,"*) return 0 ;; esac
+    return 1
+}
+
+cmd_build() {
+    local engine="" php="" out="" only=""
+    while [ $# -gt 0 ]; do
+        case "$1" in
+            --engine) engine="${2:-}"; shift 2 ;;
+            --php) php="${2:-}"; shift 2 ;;
+            --out) out="${2:-}"; shift 2 ;;
+            --only) only="${2:-}"; shift 2 ;;
+            *) die "build: unknown argument $1" ;;
+        esac
+    done
+    [ -n "$engine" ] && [ -n "$php" ] && [ -n "$out" ] || die "build needs --engine, --php and --out"
+    [ -f "$engine/flatblog" ] || die "no flatblog script in $engine"
+    [ -f "$engine/vendor/autoload.php" ] || die "$engine has no vendor/; run composer install there with the same PHP"
+    [ -x "$php" ] || die "$php is not executable"
+    if [ -e "$out" ] && [ -n "$(ls -A "$out" 2>/dev/null)" ]; then
+        die "$out exists and is not empty; results are never overwritten"
+    fi
+    engine="$(cd "$engine" && pwd)"
+    mkdir -p "$out"
+    out="$(cd "$out" && pwd)"
+
+    {
+        echo "engine: $engine"
+        echo "engine-git: $(git -C "$engine" rev-parse HEAD 2>/dev/null || echo none)"
+        echo "engine-dirty: $(git -C "$engine" status --porcelain 2>/dev/null | wc -l | tr -d ' ') paths"
+        echo "php: $php"
+        echo "php-version: $("$php" -r 'echo PHP_VERSION;')"
+        echo "timezone: $TIMEZONE"
+        echo "fixture-from: $REPO_ROOT ($(git -C "$REPO_ROOT" rev-parse HEAD 2>/dev/null || echo none))"
+        echo "built: $(date -u '+%Y-%m-%dT%H:%M:%SZ')"
+        echo "host: $(uname -srm)"
+    } > "$out/build-info.txt"
+    printf 'site\texit\twall_seconds\tpeak_rss_bytes\tfiles\n' > "$out/summary.tsv"
+
+    local failed=0 count=0 name src
+    while IFS="$(printf '\t')" read -r name src; do
+        if [ -n "$only" ] && ! in_list "$name" "$only"; then continue; fi
+        count=$((count + 1))
+        build_site "$name" "$src" "$engine" "$php" "$out" || failed=1
+    done < <(
+        if [ -d "$SNAPSHOTS" ]; then
+            find "$SNAPSHOTS" -mindepth 1 -maxdepth 1 -type d ! -name '*.partial' -print \
+                | LC_ALL=C sort | while IFS= read -r d; do printf '%s\t%s\n' "$(basename "$d")" "$d"; done
+        fi
+        printf '%s\t%s\n' "$FIXTURE_NAME" "$FIXTURE_SRC"
+    )
+    [ $count -gt 0 ] || die "nothing to build"
+
+    column -t -s "$(printf '\t')" "$out/summary.tsv" >&2
+    return $failed
+}
+
+# ---------------------------------------------------------------- compare
+
+is_text() {
+    # Empty files count as text; otherwise no NUL bytes in the file.
+    [ ! -s "$1" ] || LC_ALL=C grep -Iq . "$1"
+}
+
+cmd_compare() {
+    local names_only=0
+    while [ $# -gt 0 ]; do
+        case "$1" in
+            --names-only) names_only=1; shift ;;
+            -*) die "compare: unknown option $1" ;;
+            *) break ;;
+        esac
+    done
+    [ $# -eq 2 ] || die "usage: compare [--names-only] <a> <b>"
+    local a="$1" b="$2"
+    [ -d "$a" ] && [ -d "$b" ] || die "compare: both arguments must be build output directories"
+
+    local sites differ=0 site
+    sites="$( { ls -1 "$a"; ls -1 "$b"; } | while IFS= read -r s; do
+        if [ -f "$a/$s/manifest.sha256" ] || [ -f "$b/$s/manifest.sha256" ]; then echo "$s"; fi
+    done | LC_ALL=C sort -u )"
+
+    for site in $sites; do
+        if [ ! -f "$a/$site/manifest.sha256" ]; then echo "== $site: only in $b"; differ=1; continue; fi
+        if [ ! -f "$b/$site/manifest.sha256" ]; then echo "== $site: only in $a"; differ=1; continue; fi
+
+        local ea eb
+        ea="$(cat "$a/$site/exit_status")"; eb="$(cat "$b/$site/exit_status")"
+        local changes
+        changes="$(LC_ALL=C awk '
+            FNR == NR { h = $1; $1 = ""; sub(/^ +/, ""); A[$0] = h; next }
+            { h = $1; $1 = ""; sub(/^ +/, ""); B[$0] = h }
+            END {
+                for (p in A) { if (!(p in B)) print "removed\t" p; else if (A[p] != B[p]) print "changed\t" p }
+                for (p in B) { if (!(p in A)) print "added\t" p }
+            }' "$a/$site/manifest.sha256" "$b/$site/manifest.sha256" | LC_ALL=C sort -t "$(printf '\t')" -k2)"
+
+        if [ "$ea" = "$eb" ] && [ -z "$changes" ]; then
+            if ! cmp -s "$a/$site/stdout.txt" "$b/$site/stdout.txt" || ! cmp -s "$a/$site/stderr.txt" "$b/$site/stderr.txt"; then
+                echo "== $site: identical build/ (console output differs, not counted)"
+            else
+                echo "== $site: identical"
+            fi
+            continue
+        fi
+
+        differ=1
+        echo "== $site: DIFFERS"
+        [ "$ea" = "$eb" ] || echo "exit status: $ea -> $eb"
+        [ -z "$changes" ] || printf '%s\n' "$changes"
+        if [ $names_only -eq 0 ] && [ "$ea" != "$eb" ]; then
+            diff -u --label "a/$site/stderr.txt" --label "b/$site/stderr.txt" "$a/$site/stderr.txt" "$b/$site/stderr.txt"
+            diff -u --label "a/$site/stdout.txt" --label "b/$site/stdout.txt" "$a/$site/stdout.txt" "$b/$site/stdout.txt"
+        fi
+        if [ $names_only -eq 0 ] && [ -n "$changes" ]; then
+            printf '%s\n' "$changes" | while IFS="$(printf '\t')" read -r kind path; do
+                [ "$kind" = "changed" ] || continue
+                local fa="$a/$site/build/$path" fb="$b/$site/build/$path"
+                if is_text "$fa" && is_text "$fb"; then
+                    diff -u --label "a/$site/$path" --label "b/$site/$path" "$fa" "$fb"
+                else
+                    echo "Binary files a/$site/$path and b/$site/$path differ"
+                fi
+            done
+        fi
+    done
+
+    if [ $differ -eq 0 ]; then echo "golden: no differences"; else echo "golden: DIFFERENCES FOUND"; fi
+    return $differ
+}
+
+# ---------------------------------------------------------------- main
+
+[ $# -ge 1 ] || usage
+cmd="$1"; shift
+case "$cmd" in
+    snapshot) cmd_snapshot "$@" ;;
+    build) cmd_build "$@" ;;
+    compare) cmd_compare "$@" ;;
+    -h|--help|help) usage ;;
+    *) usage ;;
+esac
