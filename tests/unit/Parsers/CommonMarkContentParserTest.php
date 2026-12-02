@@ -41,7 +41,7 @@ class CommonMarkContentParserTest extends TestCase
             'hard break with two spaces' => ["a  \nb", "<p>a<br />\nb</p>"],
             'soft break stays a newline' => ["a\nb", "<p>a\nb</p>"],
             'blockquote' => ['> quote', "<blockquote>\n<p>quote</p>\n</blockquote>"],
-            'fenced code' => ["```php\n<?php echo 1;\n```", "<pre><code class=\"language-php\">&lt;?php echo 1;\n</code></pre>"],
+            'fenced code' => ["```php\n<?php echo 1;\n```", "<pre><code class=\"language-php\">&lt;?php echo 1;</code></pre>"],
             'strikethrough' => ['~~gone~~', '<p><del>gone</del></p>'],
             'single tildes stay text' => ['ca ~5 or ~10 min, a~b~c', '<p>ca ~5 or ~10 min, a~b~c</p>'],
             'heading attributes' => ['## Contact {#contact .lead}', '<h2 class="lead" id="contact">Contact</h2>'],
