@@ -81,7 +81,7 @@ class Site
         $this->events = $events;
     }
 
-    public function config(): Config
+    public function getConfig(): Config
     {
         return $this->config;
     }
