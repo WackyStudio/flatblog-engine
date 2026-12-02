@@ -2,6 +2,7 @@
 namespace WackyStudio\Flatblog\FileWriters;
 
 use League\Flysystem\Filesystem;
+use League\Flysystem\UnableToRetrieveMetadata;
 use Psr\EventDispatcher\EventDispatcherInterface;
 use WackyStudio\Flatblog\Events\FileDeleted;
 use WackyStudio\Flatblog\Events\FileUnchanged;
@@ -24,6 +25,14 @@ use WackyStudio\Flatblog\Output\SourceFile;
  * to a second per build on image-heavy sites, and the hash only has to notice
  * changes, not resist attacks. A version 1 manifest (sha256) from an earlier
  * build is still read, so the first build after upgrading deletes stale files too.
+ *
+ * The manifest also records each file's size and mtime (`stat`). When build/
+ * still has a file with the recorded size and mtime and the new content hashes
+ * to the recorded hash, the file is not read again. A file changed by another
+ * tool gets a new mtime (or size) and is compared by content as before. A stat
+ * is only recorded for an mtime older than the second publishing started
+ * in: mtimes have whole seconds, so a later change in that same second could
+ * keep both size and mtime.
  */
 class BuildFileWriter
 {
@@ -58,19 +67,28 @@ class BuildFileWriter
      *
      * @param bool $clean Also delete leftovers by the pre-Wave 6 extension rule.
      *
-     * @return array{write: string[], unchanged: string[], delete: string[], manifest: array<string, string>}
+     * @return array{write: string[], unchanged: string[], delete: string[], manifest: array<string, string>, stat: array<string, int[]>}
+     *         `stat` holds the [size, mtime] of unchanged files that were recognised without reading them.
      */
     public function plan(BuildOutput $output, bool $clean = false): array
     {
         $manifest = [];
         $write = [];
         $unchanged = [];
+        $stat = [];
+
+        $previous = $this->previousManifest();
+        $recorded = ($previous['hash'] ?? null) === self::HASH ? $previous : ['files' => [], 'stat' => []];
 
         foreach ($output->files() as $path => $file) {
             $hash = $this->hashStaged($file);
             $manifest[$path] = $hash;
 
-            if ($this->hashInBuild($path) === $hash) {
+            if (($recorded['files'][$path] ?? null) === $hash && isset($recorded['stat'][$path])
+                && $this->statInBuild($path) === $recorded['stat'][$path]) {
+                $unchanged[] = $path;
+                $stat[$path] = $recorded['stat'][$path];
+            } elseif ($this->hashInBuild($path) === $hash) {
                 $unchanged[] = $path;
             } else {
                 $write[] = $path;
@@ -78,8 +96,6 @@ class BuildFileWriter
         }
 
         $delete = [];
-
-        $previous = $this->previousManifest();
 
         foreach ($previous['files'] ?? [] as $path => $hash) {
             if (!isset($manifest[$path]) && $this->hashInBuild($path, $previous['hash']) === $hash) {
@@ -100,6 +116,7 @@ class BuildFileWriter
             'unchanged' => $unchanged,
             'delete' => $delete,
             'manifest' => $manifest,
+            'stat' => $stat,
         ];
     }
 
@@ -110,6 +127,9 @@ class BuildFileWriter
      */
     public function publish(BuildOutput $output, bool $clean = false): array
     {
+        // Before anything is checked or written: a stat is only trusted for an
+        // mtime older than this second (see the class comment).
+        $started = time();
         $plan = $this->plan($output, $clean);
         $files = $output->files();
 
@@ -130,7 +150,12 @@ class BuildFileWriter
 
         ksort($plan['manifest'], SORT_STRING);
         $this->filesystem->write(self::MANIFEST, json_encode(
-            ['version' => self::MANIFEST_VERSION, 'hash' => self::HASH, 'files' => $plan['manifest']],
+            [
+                'version' => self::MANIFEST_VERSION,
+                'hash' => self::HASH,
+                'files' => $plan['manifest'],
+                'stat' => $this->statsToRecord($plan, $started),
+            ],
             JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE
         ) . "\n");
 
@@ -171,7 +196,47 @@ class BuildFileWriter
             'files' => array_filter($manifest['files'], function ($hash, $path) {
                 return is_string($path) && is_string($hash);
             }, ARRAY_FILTER_USE_BOTH),
+            'stat' => array_filter(is_array($manifest['stat'] ?? null) ? $manifest['stat'] : [], function ($stat, $path) {
+                return is_string($path) && is_array($stat) && count($stat) === 2
+                    && is_int($stat[0] ?? null) && is_int($stat[1] ?? null);
+            }, ARRAY_FILTER_USE_BOTH),
         ];
+    }
+
+    /**
+     * Size and mtime of every published file whose mtime is older than the
+     * second publishing started in (see the class comment). Stats checked in
+     * plan() are reused.
+     *
+     * @return array<string, int[]> path => [size, mtime]
+     */
+    private function statsToRecord(array $plan, int $started): array
+    {
+        $stats = [];
+
+        foreach (array_keys($plan['manifest']) as $path) {
+            $stat = $plan['stat'][$path] ?? $this->statInBuild($path);
+
+            if ($stat !== null && $stat[1] < $started) {
+                $stats[$path] = $stat;
+            }
+        }
+
+        return $stats;
+    }
+
+    /**
+     * @return int[]|null [size, mtime] of the file in build/, or null when there is none.
+     */
+    private function statInBuild(string $path)
+    {
+        $buildPath = $this->buildPath($path);
+
+        try {
+            return [$this->filesystem->fileSize($buildPath), $this->filesystem->lastModified($buildPath)];
+        } catch (UnableToRetrieveMetadata $exception) {
+            return null;
+        }
     }
 
     /**

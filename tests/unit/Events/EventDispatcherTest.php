@@ -81,4 +81,32 @@ class EventDispatcherTest extends PHPUnit\Framework\TestCase
 
         $this->assertSame(1, $subscriber->seen);
     }
+
+    #[Test]
+    public function unsubscribe_removes_only_that_subscribers_listeners_and_keeps_the_order()
+    {
+        $make = function ($name, array &$log) {
+            return new class($name, $log) implements Subscriber {
+                private $name;
+                private $log;
+                public function __construct($name, array &$log) { $this->name = $name; $this->log = &$log; }
+                public function subscribe(ListenerProvider $listeners)
+                {
+                    $listeners->listen(BuildStarted::class, function () { $this->log[] = $this->name; });
+                }
+            };
+        };
+        $log = [];
+        $provider = new ListenerProvider();
+        $provider->subscribe($a = $make('a', $log));
+        $provider->subscribe($b = $make('b', $log));
+        $provider->listen(BuildStarted::class, function () use (&$log) { $log[] = 'plain'; });
+        $provider->subscribe($c = $make('c', $log));
+
+        $provider->unsubscribe($b);
+        (new EventDispatcher($provider))->dispatch(new BuildStarted());
+
+        $this->assertSame(['a', 'plain', 'c'], $log);
+        $this->assertSame(3, $provider->count());
+    }
 }

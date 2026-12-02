@@ -14,6 +14,7 @@ use WackyStudio\Flatblog\Commands\Build;
 use WackyStudio\Flatblog\Commands\CreatePage;
 use WackyStudio\Flatblog\Commands\CreatePost;
 use WackyStudio\Flatblog\Commands\NewProject;
+use WackyStudio\Flatblog\Commands\Watch;
 use WackyStudio\Flatblog\Core\Config;
 use WackyStudio\Flatblog\Core\Container;
 use WackyStudio\Flatblog\Diagnostics\BuildDiagnostics;
@@ -43,8 +44,11 @@ use WackyStudio\Flatblog\Settings\SettingsImportsHandler;
 use WackyStudio\Flatblog\Settings\SettingsParser;
 use WackyStudio\Flatblog\Settings\SettingsReferencesHandler;
 use WackyStudio\Flatblog\Site\Site;
+use WackyStudio\Flatblog\Templates\CompiledViews;
 use WackyStudio\Flatblog\Templates\LegacyBladeDirectives;
 use WackyStudio\Flatblog\Templates\TemplateRenderer;
+use WackyStudio\Flatblog\Watch\RestartRule;
+use WackyStudio\Flatblog\Watch\WatchLoop;
 
 return function (Container $container) {
     // Shared: one Config per application.
@@ -212,6 +216,19 @@ return function (Container $container) {
     Build::class => function(){
         return new Build;
     },
+    Watch::class => function(){
+        return new Watch;
+    },
+    WatchLoop::class => function($container){
+        return new WatchLoop($container[BuildRunner::class], $container[EventDispatcherInterface::class], $container[RestartRule::class], $container[CompiledViews::class]);
+    },
+    CompiledViews::class => function($container){
+        return new CompiledViews($container[Filesystem::class]);
+    },
+    // The engine root is the folder that holds src/.
+    RestartRule::class => function($container){
+        return new RestartRule($container['CWD'], dirname(__DIR__));
+    },
     CreatePage::class => function(){
         return new CreatePage;
     },
@@ -246,8 +263,9 @@ return function (Container $container) {
     //   fresh one and sees templates as they are now.
     // - markdownParser, MarkdownContentParser, CommonMarkContentParser: a parser
     //   per Markdown file, as before; ParsedownExtra keeps state between texts.
-    // - Commands, Reporters and makers: built once per command anyway; Reporters
-    //   subscribes listeners for one command run.
+    // - Commands and makers: built once per command anyway.
+    // Reporters is shared: attaching again replaces its listeners, so there is
+    // only ever one set (watch mode runs many builds in one process).
     $perLookup = [
         Site::class,
         PostsBuilder::class,
@@ -258,11 +276,11 @@ return function (Container $container) {
         MarkdownContentParser::class,
         CommonMarkContentParser::class,
         Build::class,
+        Watch::class,
         CreatePage::class,
         CreatePost::class,
         NewProject::class,
         DiagnosticsSummary::class,
-        Reporters::class,
         PostMaker::class,
         PageMaker::class,
     ];

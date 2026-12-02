@@ -224,4 +224,24 @@ class ReportersTest extends PHPUnit\Framework\TestCase
 
         $this->assertSame("Building...\nBuild finished · 3 files · 1.25 s\n", $output->fetch());
     }
+
+    #[Test]
+    public function attaching_again_replaces_the_listeners_instead_of_adding_more()
+    {
+        $provider = new ListenerProvider();
+        $reporters = new Reporters($provider, new DiagnosticsSummary());
+        $first = new BufferedOutput();
+        $reporters->attach(new BufferedOutput(), false);
+        $reporters->attach($first, true);
+        $count = $provider->count();
+
+        for ($build = 0; $build < 50; $build++) {
+            $reporters->attach($last = new BufferedOutput(), true);
+        }
+
+        $this->assertSame($count, $provider->count());
+        (new EventDispatcher($provider))->dispatch(new BuildStarted());
+        $this->assertSame('', $first->fetch());
+        $this->assertSame(1, substr_count($last->fetch(), "\n"), 'One JSON line, not 50');
+    }
 }

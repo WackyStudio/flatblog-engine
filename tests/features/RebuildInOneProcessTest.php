@@ -5,7 +5,12 @@ use WackyStudio\Flatblog\Builders\BuildRunner;
 use WackyStudio\Flatblog\Core\ApplicationFactory;
 use WackyStudio\Flatblog\Core\Container;
 use WackyStudio\Flatblog\Diagnostics\BuildDiagnostics;
+use WackyStudio\Flatblog\Events\ListenerProvider;
 use WackyStudio\Flatblog\Output\SourceFile;
+use WackyStudio\Flatblog\Reporting\Reporters;
+use WackyStudio\Flatblog\Watch\WatchLoop;
+use Symfony\Component\Console\Output\BufferedOutput;
+use Symfony\Component\Console\Output\StreamOutput;
 
 /**
  * One process, many builds (Wave 4b's watch mode keeps the process alive).
@@ -118,6 +123,65 @@ class RebuildInOneProcessTest extends PHPUnit\Framework\TestCase
         gc_collect_cycles();
 
         $this->assertLessThan(256 * 1024, memory_get_usage() - $settled, 'Five more builds keep at most 256 KB');
+    }
+
+    #[Test]
+    public function fifty_watch_builds_keep_memory_and_listeners_flat()
+    {
+        $container = $this->container();
+        $output = new StreamOutput(fopen('/dev/null', 'w'));
+        $container[Reporters::class]->attach($output, true);
+        $loop = $container[WatchLoop::class];
+        $notes = new BufferedOutput();
+        $page = $this->site . '/pages/about/about.md';
+        $original = file_get_contents($page);
+
+        for ($build = 1; $build <= 50; $build++) {
+            // Every build has something to write, and the reporters are attached
+            // again as a driver restarting its stream would.
+            $this->rewrite($page, $original . "\n\nBuild {$build}.\n", $build);
+            $container[Reporters::class]->attach($output, true);
+            $this->assertNull($loop->handle(['{"v":1,"type":"changed","paths":["pages/about/about.md"]}'], $notes));
+
+            if ($build === 10) {
+                gc_collect_cycles();
+                $settled = memory_get_usage();
+                $listeners = $container[ListenerProvider::class]->count();
+            }
+        }
+        gc_collect_cycles();
+
+        $this->assertSame('', $notes->fetch(), 'No build failed');
+        $this->assertStringContainsString('Build 50.', file_get_contents($this->site . '/build/about/index.html'));
+        $this->assertSame($listeners, $container[ListenerProvider::class]->count());
+        $this->assertLessThan(256 * 1024, memory_get_usage() - $settled, 'Builds 11 to 50 keep at most 256 KB');
+    }
+
+    #[Test]
+    public function a_template_saved_twice_in_one_second_is_picked_up_both_times()
+    {
+        $container = $this->container();
+        $loop = $container[WatchLoop::class];
+        $notes = new BufferedOutput();
+        $layout = $this->site . '/resources/views/layouts/base.blade.php';
+        $original = file_get_contents($layout);
+        $second = time() + 30;
+        $changed = ['{"v":1,"type":"changed","paths":["resources/views/layouts/base.blade.php"]}'];
+
+        $loop->handle(['{"v":1,"type":"build"}'], $notes);
+
+        // Pages and posts both render the layout, each with its own Blade: the
+        // second compile leaves the compiled view one second past the template.
+        foreach (['first', 'second', 'third'] as $save) {
+            file_put_contents($layout, str_replace('</body>', "<!-- {$save} save -->\n</body>", $original));
+            touch($layout, $second);
+            $loop->handle($changed, $notes);
+
+            foreach (['about/index.html', 'blog/index.html'] as $page) {
+                $this->assertStringContainsString("<!-- {$save} save -->", $this->buildFolder()[$page], "{$save} save, {$page}");
+            }
+        }
+        $this->assertSame('', $notes->fetch());
     }
 
     private function container(): Container

@@ -13,9 +13,17 @@ use Psr\EventDispatcher\ListenerProviderInterface;
 class ListenerProvider implements ListenerProviderInterface
 {
     /**
-     * @var array[] Each with type, listener, priority and order.
+     * @var array[] Each with type, listener, priority, order and owner.
      */
     private $listeners = [];
+    /**
+     * @var int Registration counter; never reused, so order survives removals.
+     */
+    private $registered = 0;
+    /**
+     * @var Subscriber|null The subscriber being subscribed, see subscribe().
+     */
+    private $owner;
 
     public function listen(string $eventType, callable $listener, int $priority = 0)
     {
@@ -23,13 +31,43 @@ class ListenerProvider implements ListenerProviderInterface
             'type' => $eventType,
             'listener' => $listener,
             'priority' => $priority,
-            'order' => count($this->listeners),
+            'order' => $this->registered++,
+            'owner' => $this->owner,
         ];
     }
 
+    /**
+     * Let $subscriber register its listeners. They are remembered as its own,
+     * so unsubscribe() can take them all back.
+     */
     public function subscribe(Subscriber $subscriber)
     {
-        $subscriber->subscribe($this);
+        $previous = $this->owner;
+        $this->owner = $subscriber;
+
+        try {
+            $subscriber->subscribe($this);
+        } finally {
+            $this->owner = $previous;
+        }
+    }
+
+    /**
+     * Remove every listener $subscriber registered through subscribe().
+     */
+    public function unsubscribe(Subscriber $subscriber)
+    {
+        $this->listeners = array_values(array_filter($this->listeners, function ($entry) use ($subscriber) {
+            return $entry['owner'] !== $subscriber;
+        }));
+    }
+
+    /**
+     * @return int How many listeners are registered.
+     */
+    public function count(): int
+    {
+        return count($this->listeners);
     }
 
     /**

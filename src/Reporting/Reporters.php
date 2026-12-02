@@ -6,10 +6,14 @@ use Symfony\Component\Console\Output\OutputInterface;
 use Symfony\Component\Console\Output\StreamOutput;
 use WackyStudio\Flatblog\Diagnostics\DiagnosticsSummary;
 use WackyStudio\Flatblog\Events\ListenerProvider;
+use WackyStudio\Flatblog\Events\Subscriber;
 
 /**
  * Attaches the listeners for one command run. They need the console output,
  * which only exists once the command runs, so they cannot be wired up front.
+ *
+ * Attaching again replaces what was attached before instead of adding a second
+ * set, so a long-running process (watch) never piles up listeners.
  *
  * - Human mode: ConsoleProgress, DiagnosticsReport, TimingReport.
  * - `--json`: JsonStream only. stdout carries nothing but the event stream;
@@ -25,6 +29,10 @@ class Reporters
      * @var DiagnosticsSummary
      */
     private $summary;
+    /**
+     * @var Subscriber[] What attach() subscribed last.
+     */
+    private $attached = [];
 
     public function __construct(ListenerProvider $listeners, DiagnosticsSummary $summary)
     {
@@ -34,15 +42,21 @@ class Reporters
 
     public function attach(OutputInterface $output, bool $json)
     {
-        if ($json) {
-            $this->listeners->subscribe(new JsonStream($output));
-
-            return;
+        foreach ($this->attached as $subscriber) {
+            $this->listeners->unsubscribe($subscriber);
         }
 
-        $this->listeners->subscribe(new ConsoleProgress($output, $this->isTerminal($output)));
-        $this->listeners->subscribe(new DiagnosticsReport($this->summary, $output));
-        $this->listeners->subscribe(new TimingReport($output));
+        $this->attached = $json
+            ? [new JsonStream($output)]
+            : [
+                new ConsoleProgress($output, $this->isTerminal($output)),
+                new DiagnosticsReport($this->summary, $output),
+                new TimingReport($output),
+            ];
+
+        foreach ($this->attached as $subscriber) {
+            $this->listeners->subscribe($subscriber);
+        }
     }
 
     /**
