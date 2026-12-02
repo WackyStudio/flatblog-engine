@@ -34,10 +34,22 @@ class SettingsReferencesHandler
             {
                 $fileBasename = explode('file:', $setting)[1];
 
-                $file = collect(Listing::contents($this->filesystem, $settingsFilePath, true))->filter(function($file) use($fileBasename){
-                    // Laravel's old str_contains() never matched an empty needle.
-                    return $fileBasename !== '' && str_contains($file['path'], $fileBasename);
-                })->first();
+                $listing = collect(Listing::contents($this->filesystem, $settingsFilePath, true));
+
+                // The file at exactly <entity folder>/<reference> wins.
+                $file = $listing->first(function($file) use($fileBasename, $settingsFilePath){
+                    return $file['type'] === 'file' && $file['path'] === ltrim($settingsFilePath, '/') . '/' . $fileBasename;
+                });
+
+                // Otherwise, as before Wave 6: the first path in listing order that contains
+                // the reference, which may be in a subfolder. Sites that build today keep building.
+                if($file === null)
+                {
+                    $file = $listing->filter(function($file) use($fileBasename){
+                        // Laravel's old str_contains() never matched an empty needle.
+                        return $fileBasename !== '' && str_contains($file['path'], $fileBasename);
+                    })->first();
+                }
 
                 if($file == null)
                 {

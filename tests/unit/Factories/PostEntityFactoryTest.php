@@ -115,7 +115,7 @@ class PostEntityFactoryTest extends TestCase
         $this->assertEquals($dateTime, $postEntity->date);
         $this->assertEquals('Subject', $postEntity->category);
         $this->assertEquals('subject/test', $postEntity->destination());
-        $this->assertEquals('subject', $postEntity->categoryLink);
+        $this->assertEquals('posts/subject', $postEntity->categoryLink, 'The category page is written under posts/ when no prefix is set');
     }
 
     #[Test]
