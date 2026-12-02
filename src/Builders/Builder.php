@@ -3,15 +3,22 @@ namespace WackyStudio\Flatblog\Builders;
 
 use Psr\Container\ContainerInterface;
 use WackyStudio\Flatblog\FileWriters\BuildFileWriter;
+use WackyStudio\Flatblog\Output\BuildOutput;
 
 class Builder
 {
+    /**
+     * Builders that return rendered pages keyed by URL.
+     */
     private $buildersWithContentToBeWritten = [
         PagesBuilder::class,
         PostsBuilder::class,
     ];
 
-    private $buildersWithOwnWriters = [
+    /**
+     * Builders that return files keyed by their path in build/.
+     */
+    private $buildersWithOwnFiles = [
         ImageFolderBuilder::class,
         SitemapBuilder::class,
         MediaFolderBuilder::class,
@@ -32,32 +39,34 @@ class Builder
         $this->container = $container;
     }
 
-    public function build()
+    /**
+     * Build the site and publish it to build/.
+     *
+     * @return array The applied plan, see BuildFileWriter::plan().
+     */
+    public function build(bool $clean = false)
     {
-        $this->clearBuildFolder();
-        $this->runBuildersAndWriteContentsToBuildFolder();
-        $this->runBuildersWithOwnFileWriter();
+        return $this->fileWriter->publish($this->stage(), $clean);
     }
 
-    protected function runBuildersAndWriteContentsToBuildFolder()
+    /**
+     * Run every builder and collect the output in memory. build/ is not touched.
+     */
+    public function stage(): BuildOutput
     {
-        $this->fileWriter->writeMultipleFiles(collect($this->buildersWithContentToBeWritten)
+        $output = new BuildOutput();
+
+        $output->putPages(collect($this->buildersWithContentToBeWritten)
             ->flatMap(function ($builderClass) {
                 return ( $this->container->get($builderClass) )->build();
             })
             ->toArray());
-    }
 
-    protected function runBuildersWithOwnFileWriter()
-    {
-        collect($this->buildersWithOwnWriters)->each(function ($builderClass) {
-            ( $this->container->get($builderClass) )->build();
-        });
-    }
+        foreach ($this->buildersWithOwnFiles as $builderClass) {
+            $output->putFiles(( $this->container->get($builderClass) )->build());
+        }
 
-    private function clearBuildFolder()
-    {
-        $this->fileWriter->removeBuildFiles();
+        return $output;
     }
 
 }

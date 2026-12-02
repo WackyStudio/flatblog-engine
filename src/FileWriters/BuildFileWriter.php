@@ -2,11 +2,29 @@
 namespace WackyStudio\Flatblog\FileWriters;
 
 use League\Flysystem\Filesystem;
-use WackyStudio\Flatblog\Exceptions\KeyMissingInFileArrayException;
 use WackyStudio\Flatblog\Filesystem\Listing;
+use WackyStudio\Flatblog\Output\BuildOutput;
+use WackyStudio\Flatblog\Output\SourceFile;
 
+/**
+ * Publishes a staged build into build/, touching only what the engine owns.
+ *
+ * - A staged file is written only when build/ has no file there or its content differs.
+ *   Unchanged files are left alone and keep their mtime.
+ * - A file is deleted only when the previous build wrote it (it is in the manifest),
+ *   this build no longer produces it, and it still holds what the engine wrote.
+ * - Without a manifest nothing is deleted. A fresh clone never has temp/.
+ * - The manifest (path => sha256 of what was written) is saved last.
+ */
 class BuildFileWriter
 {
+    const BUILD_DIRECTORY = 'build';
+    const MANIFEST = 'temp/build-manifest.json';
+
+    /**
+     * Extensions the engine before Wave 6 never deleted. Used only by --clean.
+     */
+    const LEGACY_KEPT_EXTENSIONS = ['js', 'css', 'eot', 'svg', 'ttf', 'woff', 'woff2', 'webmanifest'];
 
     /**
      * @var Filesystem
@@ -18,64 +36,209 @@ class BuildFileWriter
         $this->filesystem = $filesystem;
     }
 
-    public function writeSingleFile($url, $content)
+    /**
+     * Work out what publishing $output would change, without changing anything.
+     *
+     * @param bool $clean Also delete leftovers by the pre-Wave 6 extension rule.
+     *
+     * @return array{write: string[], unchanged: string[], delete: string[], manifest: array<string, string>}
+     */
+    public function plan(BuildOutput $output, bool $clean = false): array
     {
-        $buildUrl = $this->makeFilePath($url);
+        $manifest = [];
+        $write = [];
+        $unchanged = [];
 
-        $this->filesystem->write($buildUrl, $content);
+        foreach ($output->files() as $path => $file) {
+            $hash = $this->hashStaged($file);
+            $manifest[$path] = $hash;
+
+            if ($this->hashInBuild($path) === $hash) {
+                $unchanged[] = $path;
+            } else {
+                $write[] = $path;
+            }
+        }
+
+        $delete = [];
+
+        foreach ($this->previousManifest() ?? [] as $path => $hash) {
+            if (!isset($manifest[$path]) && $this->hashInBuild($path) === $hash) {
+                $delete[] = $path;
+            }
+        }
+
+        if ($clean) {
+            foreach ($this->legacyLeftovers() as $path) {
+                if (!isset($manifest[$path]) && !in_array($path, $delete, true)) {
+                    $delete[] = $path;
+                }
+            }
+        }
+
+        return [
+            'write' => $write,
+            'unchanged' => $unchanged,
+            'delete' => $delete,
+            'manifest' => $manifest,
+        ];
     }
 
     /**
-     * @param $url
+     * Apply the plan for $output to build/ and save the new manifest.
      *
-     * @return string
+     * @return array The plan that was applied, see plan().
      */
-    protected function makeFilePath($url)
+    public function publish(BuildOutput $output, bool $clean = false): array
     {
-        $buildPieces = ['build'];
+        $plan = $this->plan($output, $clean);
+        $files = $output->files();
 
-        if($url !== '_frontpage')
-        {
-            $buildPieces[] = $url;
+        foreach ($plan['write'] as $path) {
+            $this->writeStaged($this->buildPath($path), $files[$path]);
         }
 
-        $buildPieces[] = 'index.html';
-        $buildUrl = rtrim(implode('/', $buildPieces), '/');
+        foreach ($plan['delete'] as $path) {
+            $this->filesystem->delete($this->buildPath($path));
+            $this->removeEmptyParents($path);
+        }
 
-        return $buildUrl;
+        ksort($plan['manifest'], SORT_STRING);
+        $this->filesystem->write(self::MANIFEST, json_encode(
+            ['version' => 1, 'files' => $plan['manifest']],
+            JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE
+        ) . "\n");
+
+        return $plan;
     }
 
-    public function writeMultipleFiles(array $entities)
+    /**
+     * @return array<string, string>|null Null when there is no usable manifest.
+     */
+    private function previousManifest()
     {
-        foreach ($entities as $url => $content)
-        {
-            if(!is_string($url))
-            {
-                throw new KeyMissingInFileArrayException('No key in form of URL path, was given in array');
+        if (!$this->filesystem->fileExists(self::MANIFEST)) {
+            return null;
+        }
+
+        $manifest = json_decode($this->filesystem->read(self::MANIFEST), true);
+
+        if (!is_array($manifest) || !isset($manifest['files']) || !is_array($manifest['files'])) {
+            return null;
+        }
+
+        return array_filter($manifest['files'], function ($hash, $path) {
+            return is_string($path) && is_string($hash);
+        }, ARRAY_FILTER_USE_BOTH);
+    }
+
+    /**
+     * Files in build/ that the pre-Wave 6 engine deleted before every build.
+     *
+     * @return string[] Paths relative to build/.
+     */
+    private function legacyLeftovers(): array
+    {
+        if (!$this->filesystem->directoryExists(self::BUILD_DIRECTORY)) {
+            return [];
+        }
+
+        $leftovers = [];
+
+        foreach (Listing::contents($this->filesystem, self::BUILD_DIRECTORY, true) as $file) {
+            if ($file['type'] === 'file' && !in_array($file['extension'], self::LEGACY_KEPT_EXTENSIONS, true)) {
+                $leftovers[] = substr($file['path'], strlen(self::BUILD_DIRECTORY) + 1);
+            }
+        }
+
+        return $leftovers;
+    }
+
+    /**
+     * @param string|SourceFile $file
+     */
+    private function hashStaged($file): string
+    {
+        if ($file instanceof SourceFile) {
+            return $this->hashStream($file->path());
+        }
+
+        return hash('sha256', $file);
+    }
+
+    /**
+     * @return string|null Null when build/ has no file at $path.
+     */
+    private function hashInBuild(string $path)
+    {
+        $buildPath = $this->buildPath($path);
+
+        if (!$this->filesystem->fileExists($buildPath)) {
+            return null;
+        }
+
+        return $this->hashStream($buildPath);
+    }
+
+    private function hashStream(string $path): string
+    {
+        $stream = $this->filesystem->readStream($path);
+
+        try {
+            $context = hash_init('sha256');
+            hash_update_stream($context, $stream);
+
+            return hash_final($context);
+        } finally {
+            if (is_resource($stream)) {
+                fclose($stream);
+            }
+        }
+    }
+
+    /**
+     * @param string|SourceFile $file
+     */
+    private function writeStaged(string $buildPath, $file)
+    {
+        if (!$file instanceof SourceFile) {
+            $this->filesystem->write($buildPath, $file);
+
+            return;
+        }
+
+        $stream = $this->filesystem->readStream($file->path());
+
+        try {
+            $this->filesystem->writeStream($buildPath, $stream);
+        } finally {
+            if (is_resource($stream)) {
+                fclose($stream);
+            }
+        }
+    }
+
+    /**
+     * Remove directories a deletion left empty, up to (not including) build/.
+     */
+    private function removeEmptyParents(string $path)
+    {
+        $directory = dirname($path);
+
+        while ($directory !== '.' && $directory !== '') {
+            $buildDirectory = $this->buildPath($directory);
+
+            if (iterator_to_array($this->filesystem->listContents($buildDirectory, false), false) !== []) {
+                return;
             }
 
-            $this->writeSingleFile($url, $content);
+            $this->filesystem->deleteDirectory($buildDirectory);
+            $directory = dirname($directory);
         }
     }
 
-    public function removeBuildFiles()
+    private function buildPath(string $path): string
     {
-        if($this->filesystem->has('build'))
-        {
-            collect(Listing::contents($this->filesystem, 'build', true))->filter(function($file){
-                return $file['type'] == 'file';
-            })->each(function ($file) {
-                if($file['extension'] !== 'js' &&
-                   $file['extension'] !== 'css' &&
-                   $file['extension'] !== 'eot' &&
-                   $file['extension'] !== 'svg' &&
-                   $file['extension'] !== 'ttf' &&
-                   $file['extension'] !== 'woff' &&
-                   $file['extension'] !== 'woff2' &&
-                    $file['extension'] !== 'webmanifest'){
-                    $this->filesystem->delete($file['path']);
-                }
-            });
-        }
+        return self::BUILD_DIRECTORY . '/' . $path;
     }
 }

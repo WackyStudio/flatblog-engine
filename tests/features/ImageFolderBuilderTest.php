@@ -3,6 +3,7 @@ use League\Flysystem\Filesystem;
 use WackyStudio\Flatblog\Builders\ImageFolderBuilder;
 use WackyStudio\Flatblog\Factories\RawEntityFactory;
 use PHPUnit\Framework\Attributes\Test;
+use WackyStudio\Flatblog\Output\SourceFile;
 
 class ImageFolderBuilderTest extends TestCase
 {
@@ -32,15 +33,21 @@ class ImageFolderBuilderTest extends TestCase
 
         $imageFolderBuilder = new ImageFolderBuilder($rawEntities, $fileSystem);
 
-        $imageFolderBuilder->build();
+        $images = $imageFolderBuilder->build();
 
-        $this->assertTrue($fileSystem->has('build/images/someimage.jpg'));
-        $this->assertTrue($fileSystem->has('build/images/second-child-image.bmp'));
-        $this->assertTrue($fileSystem->has('build/images/childImage.gif'));
-        $this->assertTrue($fileSystem->has('build/images/parentImage.png'));
-        $this->assertTrue($fileSystem->has('build/images/aboutImage.jpg'));
-        $this->assertTrue($fileSystem->has('build/images/svgImage.svg'));
-        $this->assertTrue($fileSystem->has('build/images/webpImage.webp'));
+        $this->assertEquals([
+            'images/aboutImage.jpg' => 'pages/about/images/aboutImage.jpg',
+            'images/svgImage.svg' => 'pages/about/images/svgImage.svg',
+            'images/webpImage.webp' => 'pages/about/images/webpImage.webp',
+            'images/childImage.gif' => 'pages/parent/child/images/childImage.gif',
+            'images/second-child-image.bmp' => 'pages/parent/child/second-child/images/second-child-image.bmp',
+            'images/parentImage.png' => 'pages/parent/images/parentImage.png',
+            'images/someimage-thumb.jpg' => 'posts/Backend/do-you-really-need-a-backend-for-that/images/someimage-thumb.jpg',
+            'images/someimage.jpg' => 'posts/Backend/do-you-really-need-a-backend-for-that/images/someimage.jpg',
+        ], array_map(function (SourceFile $file) {
+            return $file->path();
+        }, $images));
+        $this->assertFalse($fileSystem->has('build'), 'Builders only stage; nothing is written');
     }
 
 }

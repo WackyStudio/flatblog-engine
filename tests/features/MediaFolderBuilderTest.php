@@ -2,6 +2,7 @@
 use League\Flysystem\Filesystem;
 use WackyStudio\Flatblog\Builders\MediaFolderBuilder;
 use PHPUnit\Framework\Attributes\Test;
+use WackyStudio\Flatblog\Output\SourceFile;
 
 class MediaFolderBuilderTest extends TestCase
 {
@@ -15,12 +16,14 @@ class MediaFolderBuilderTest extends TestCase
         };
 
         $builder = new MediaFolderBuilder($fileSystem);
-        $builder->build();
+        $files = $builder->build();
 
-        $this->assertTrue($fileSystem->has('build/media/document.pdf'));
-        $this->assertTrue($fileSystem->has('build/media/document.docx'));
-        $this->assertTrue($fileSystem->has('build/media/archive.zip'));
-        $this->assertTrue($fileSystem->has('build/media/video.mp4'));
+        $this->assertEquals([
+            'media/archive.zip' => 'media/archive.zip',
+            'media/document.docx' => 'media/document.docx',
+            'media/document.pdf' => 'media/document.pdf',
+            'media/video.mp4' => 'media/video.mp4',
+        ], $this->sources($files));
 
     }
 
@@ -33,9 +36,36 @@ class MediaFolderBuilderTest extends TestCase
         };
 
         $builder = new MediaFolderBuilder($fileSystem);
-        $builder->build();
+        $this->assertSame([], $builder->build());
+    }
 
-        $this->assertFalse($fileSystem->has('build/media'));
+    #[Test]
+    public function it_copies_subfolders_of_media_recursively_keeping_their_paths()
+    {
+        $fileSystem = $this->createFilesystem([
+            'media' => [
+                'top.pdf' => 'top',
+                'press' => [
+                    'kit.zip' => 'kit',
+                    '2026' => ['report.pdf' => 'report'],
+                ],
+            ],
+        ]);
+
+        $files = (new MediaFolderBuilder($fileSystem))->build();
+
+        $this->assertEquals([
+            'media/press/2026/report.pdf' => 'media/press/2026/report.pdf',
+            'media/press/kit.zip' => 'media/press/kit.zip',
+            'media/top.pdf' => 'media/top.pdf',
+        ], $this->sources($files));
+    }
+
+    private function sources(array $files)
+    {
+        return array_map(function (SourceFile $file) {
+            return $file->path();
+        }, $files);
     }
 
 }

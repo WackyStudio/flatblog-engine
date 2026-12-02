@@ -19,11 +19,11 @@ class SitemapBuilderTest extends TestCase
         $rawPostsEntities = ($this->app->getContainer()[RawEntityFactory::class])->getEntitiesForDirectory('posts');
         $rawPagesEntities = ($this->app->getContainer()[RawEntityFactory::class])->getEntitiesForDirectory('pages');
 
-        $builder = new SitemapBuilder($rawPostsEntities, $rawPagesEntities, $this->app->getContainer()[PostEntityFactory::class], $this->app->getContainer()[PageEntityFactory::class], $this->app->getContainer()['config'], $fileSystem);
+        $builder = new SitemapBuilder($rawPostsEntities, $rawPagesEntities, $this->app->getContainer()[PostEntityFactory::class], $this->app->getContainer()[PageEntityFactory::class], $this->app->getContainer()['config']);
 
-        $builder->build();
+        $files = $builder->build();
 
-        $this->assertTrue($fileSystem->has('build/sitemap.txt'));
+        $this->assertSame(['sitemap.txt'], array_keys($files));
         $this->assertEquals(implode(PHP_EOL, [
             'http://flatblog.dev/blog/backend/do-you-really-need-a-backend-for-that',
             'http://flatblog.dev/blog/frontend/sass-tricks-you-should-know',
@@ -33,7 +33,7 @@ class SitemapBuilderTest extends TestCase
             'http://flatblog.dev/parent/child/second-child',
             'http://flatblog.dev/parent/child',
             'http://flatblog.dev',
-        ]), $fileSystem->read('build/sitemap.txt'));
+        ]), $files['sitemap.txt']);
 
     }
 
@@ -48,11 +48,9 @@ class SitemapBuilderTest extends TestCase
         $rawPostsEntities = ($this->app->getContainer()[RawEntityFactory::class])->getEntitiesForDirectory('posts');
         $rawPagesEntities = ($this->app->getContainer()[RawEntityFactory::class])->getEntitiesForDirectory('pages');
 
-        $builder = new SitemapBuilder($rawPostsEntities, $rawPagesEntities, $this->app->getContainer()[PostEntityFactory::class], $this->app->getContainer()[PageEntityFactory::class], $this->app->getContainer()['config'], $fileSystem);
+        $builder = new SitemapBuilder($rawPostsEntities, $rawPagesEntities, $this->app->getContainer()[PostEntityFactory::class], $this->app->getContainer()[PageEntityFactory::class], $this->app->getContainer()['config']);
 
-        $builder->build();
-
-        $this->assertFalse($fileSystem->has('build/sitemap.txt'));
+        $this->assertSame([], $builder->build());
 
     }
 }
