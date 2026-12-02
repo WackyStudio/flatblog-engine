@@ -92,7 +92,9 @@ Each wave is one branch off `modernize`, in its own worktree session. Thomas mer
   - Flysystem 3, with the in-memory adapter replacing vfs
   - `mnapoli/silly-pimple` → `symfony/console` plus a minimal container
   - `duncan3dc/blade` 4.x
-  - `cakephp/chronos` latest
+  - `cakephp/chronos` → `nesbot/carbon` 3, using `CarbonImmutable` to keep the immutable semantics. Carbon already arrives through `illuminate/view` → `illuminate/support`, so this removes a dependency rather than adding one.
+    - **Timezone pitfall:** Carbon 3's `createFromTimestamp()` defaults to UTC, while Chronos uses PHP's default timezone. Posts without `date:` fall back to their `settings.yml` mtime, so pass the timezone explicitly or dates can shift by a day around midnight.
+    - Templates only call `->date->format(...)`, so they need no changes. Danish month names through `translatedFormat` can come later as an opt-in.
   - Drop `selvinortiz/flux` and use a plain regex
 - **Already verified:** `@import(...)` is resolved before YAML parsing, and no corpus `settings.yml` has a bare value starting with `@`.
 - **Before planning:** run `composer why-not` to find versions that span both 7.4 and 8.x, so commit order can keep the suite runnable.
