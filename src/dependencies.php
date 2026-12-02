@@ -52,6 +52,33 @@ return function (Container $container) {
         return new BuildDiagnostics($container['CWD'], $container['CWD'] . '/temp');
     };
 
+    // Shared: building the CommonMark environment is far more expensive than
+    // converting one file, and the parser is looked up once per Markdown file.
+    // Markdown Extra features the sites use, plus Parsedown compatibility (see
+    // ParsedownCompatExtension). Raw HTML and all link schemes pass through
+    // unchanged, and table alignment uses Parsedown's inline style.
+    $container[MarkdownConverter::class] = function () {
+        $environment = new Environment([
+            'html_input' => 'allow',
+            'allow_unsafe_links' => true,
+            'table' => [
+                'alignment_attributes' => [
+                    'left' => ['style' => 'text-align: left;'],
+                    'center' => ['style' => 'text-align: center;'],
+                    'right' => ['style' => 'text-align: right;'],
+                ],
+            ],
+        ]);
+        $environment->addExtension(new CommonMarkCoreExtension());
+        $environment->addExtension(new TableExtension());
+        $environment->addExtension(new StrikethroughExtension());
+        $environment->addExtension(new FootnoteExtension());
+        $environment->addExtension(new AttributesExtension());
+        $environment->addExtension(new DescriptionListExtension());
+        $environment->addExtension(new ParsedownCompatExtension());
+        return new MarkdownConverter($environment);
+    };
+
     // Everything else is rebuilt on every lookup.
     $factories = [
     //configs
@@ -149,22 +176,8 @@ return function (Container $container) {
         $parseDownExtra = new \ParsedownExtra();
         return new MarkdownContentParser($parseDownExtra);
     },
-    CommonMarkContentParser::class => function(){
-        // Markdown Extra features the sites use, plus Parsedown compatibility
-        // (see ParsedownCompatExtension). Raw HTML and all link schemes pass
-        // through unchanged, as they did with Parsedown.
-        $environment = new Environment([
-            'html_input' => 'allow',
-            'allow_unsafe_links' => true,
-        ]);
-        $environment->addExtension(new CommonMarkCoreExtension());
-        $environment->addExtension(new TableExtension());
-        $environment->addExtension(new StrikethroughExtension());
-        $environment->addExtension(new FootnoteExtension());
-        $environment->addExtension(new AttributesExtension());
-        $environment->addExtension(new DescriptionListExtension());
-        $environment->addExtension(new ParsedownCompatExtension());
-        return new CommonMarkContentParser(new MarkdownConverter($environment));
+    CommonMarkContentParser::class => function($container){
+        return new CommonMarkContentParser($container[MarkdownConverter::class]);
     },
 
     // Templates
