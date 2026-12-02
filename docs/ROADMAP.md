@@ -12,12 +12,12 @@ The rules every wave must follow are in [CLAUDE.md](../CLAUDE.md).
 | Modernize in PHP, no Rust rewrite | Blade templates in every site are the lock-in. The bottlenecks are architectural (content is parsed 3×, nothing is cached), not the language. Laravel Rust (Dec 2026) is a web framework without Blade or static site generation. |
 | Move to CommonMark (`league/commonmark` 2.x) | It is maintained and spec-compliant. This is a behaviour wave because some output will differ. |
 | Parallelism through amphp/parallel, behind a `TaskRunner` interface | Parallelism must stay optional. A sequential runner is the default. The spike showed ~3.2× on 8 cores for CPU-bound jobs. |
-| PHP: minimum 8.4, tested on 8.4, 8.5 and 8.6 | PHP 8.4 has security support until Dec 2028. 8.6 (Nov 2026) must run without deprecations from day one. Code uses only syntax that works on 8.4, so no `\|>` or `clone with`. 8.5 is the primary benchmark target until the dependencies officially support 8.6. |
+| PHP: minimum 8.4, tested on 8.4, 8.5 and 8.6; Netlify sites use `PHP_VERSION=8.5` | PHP 8.4 has security support until Dec 2028. 8.6 (Nov 2026) must run without deprecations from day one. Code uses only syntax that works on 8.4, so no `\|>` or `clone with`. 8.5 is the primary benchmark target until the dependencies officially support 8.6. |
 | Blaze (`livewire/blaze`) postponed | It only compiles anonymous `<x-…>` components, and no site uses them. It also needs pieces of `laravel/framework`. Revisit if templates move to components. |
 
 ## Open decisions (Thomas)
 
-- **Build environment.** Before Wave 2, confirm that wherever sites are built (Netlify's `PHP_VERSION`, or locally) offers PHP 8.4 and the extensions we need. `intl` has been missing on Netlify before.
+- **Netlify extensions.** Sites build on Netlify, which offers PHP 7.4–8.5 through the `PHP_VERSION` env var. Thomas confirmed this; Netlify's public docs (Oct 2026) list only up to 8.3. Before the rollout, capture `php -v && php -m` from a Netlify build log. Until then, the engine requires no extension beyond what PHP itself bundles. `intl` has been missing there before, which is why `cocur/slugify` replaced the intl-based slugger in 0.0.6.
 - **Expected CommonMark diff.** This is decided after Wave 5 shows the actual diff.
 - **Image URL scheme.** Nested paths would avoid collisions, but they change URLs, so the change has to be opt-in.
 
