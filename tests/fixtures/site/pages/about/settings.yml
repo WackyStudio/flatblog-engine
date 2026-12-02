@@ -1,0 +1,8 @@
+template: page
+title: About us
+content: file:about.md
+@import(meta.yml)
+sidebar:
+  heading: Downloads
+  body: file:sidebar.md
+  download: file:brochure.txt

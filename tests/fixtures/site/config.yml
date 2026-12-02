@@ -1,0 +1,16 @@
+# Synthetic fixture for the golden-master harness (tools/golden). No client content.
+site-domain: 'https://fixture.example'
+site-name: 'Fixture Site'
+
+posts:
+  prefix: blog
+  templates:
+    single: posts.single
+    all-posts: posts.all
+    single-category: categories.single
+    all-categories: categories.all
+  # 8 posts at 3 per page gives /blog, /blog/page/2 and /blog/page/3
+  paginate-lists-at: 3
+
+pages:
+  frontpage: home

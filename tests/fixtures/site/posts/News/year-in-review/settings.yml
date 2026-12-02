@@ -1,0 +1,16 @@
+title: 'Year in review'
+summary: 'Summary of Year in review.'
+image: /images/review.webp
+thumbnail: /images/thumb-year-in-review.png
+alt: 'Image for Year in review'
+content: file:content.md
+date: '2021-12-30'
+featured_post: false
+related:
+  - launch-day
+  - second-update
+seo_title: 'Year in review | SEO'
+seo_description: 'SEO description for Year in review'
+seo_keywords: 'fixture, year-in-review'
+fb_url: 'https://fixture.example/share/year-in-review'
+header_image: /images/review.webp

@@ -1,0 +1,13 @@
+title: 'Første tur'
+summary: 'Summary of Første tur.'
+image: /images/tur.bmp
+thumbnail: /images/thumb-første tur.png
+alt: 'Image for Første tur'
+content: file:content.md
+date: '2021-09-09'
+featured_post: false
+seo_title: 'Første tur | SEO'
+seo_description: 'SEO description for Første tur'
+seo_keywords: 'fixture, første tur'
+fb_url: 'https://fixture.example/share/første tur'
+header_image: /images/tur.bmp

@@ -1,0 +1,15 @@
+title: 'Høst'
+summary: 'Summary of Høst.'
+image: /images/hoest.png
+thumbnail: /images/thumb-høst.png
+alt: 'Image for Høst'
+content: file:content.md
+date: '2022-01-05'
+featured_post: false
+related:
+  - første tur
+seo_title: 'Høst | SEO'
+seo_description: 'SEO description for Høst'
+seo_keywords: 'fixture, høst'
+fb_url: 'https://fixture.example/share/høst'
+header_image: /images/hoest.png

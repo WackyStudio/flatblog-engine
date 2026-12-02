@@ -1,0 +1,1 @@
+Fixture brochure. MediaFolderBuilder copies media/ flat into build/media/.

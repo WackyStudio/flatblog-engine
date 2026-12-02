@@ -1,0 +1,4 @@
+template: page
+title: The team
+content: file:team.md
+gallery: dir:gallery

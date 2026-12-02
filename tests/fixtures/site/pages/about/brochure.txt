@@ -1,0 +1,1 @@
+A plain file referenced from settings; rendered as a File object, not parsed.

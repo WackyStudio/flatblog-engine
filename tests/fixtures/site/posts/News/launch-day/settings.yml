@@ -1,0 +1,15 @@
+title: 'Launch day'
+summary: 'Summary of Launch day.'
+image: /images/launch.png
+thumbnail: /images/thumb-launch-day.png
+alt: 'Image for Launch day'
+content: file:content.md
+date: '2021-03-01'
+featured_post: true
+related:
+  - first-steps
+seo_title: 'Launch day | SEO'
+seo_description: 'SEO description for Launch day'
+seo_keywords: 'fixture, launch-day'
+fb_url: 'https://fixture.example/share/launch-day'
+header_image: /images/launch.png
