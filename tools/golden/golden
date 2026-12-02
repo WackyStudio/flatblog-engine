@@ -4,7 +4,7 @@
 #
 #   golden snapshot
 #   golden build --engine <checkout> --php <bin> --out <dir> [--only <name>[,<name>...]]
-#   golden compare [--names-only] <a> <b>
+#   golden compare [--names-only] [--html-normalize] <a> <b>
 #
 # Written for the bash 3.2 that ships with macOS. No PHPUnit, no Composer.
 
@@ -204,16 +204,36 @@ is_text() {
     [ ! -s "$1" ] || LC_ALL=C grep -Iq . "$1"
 }
 
+# Prints "equivalent" when two HTML files normalize to the same canonical form
+# (see html-normalize.php), else the unified diff of their normalized forms.
+html_normalized_diff() {
+    local fa="$1" fb="$2" label="$3" na nb
+    na="$(mktemp)"; nb="$(mktemp)"
+    if ! "$NORMALIZE_PHP" "$SCRIPT_DIR/html-normalize.php" "$fa" > "$na" \
+        || ! "$NORMALIZE_PHP" "$SCRIPT_DIR/html-normalize.php" "$fb" > "$nb"; then
+        rm -f "$na" "$nb"
+        die "compare: html-normalize.php failed (needs PHP 8.4+; set FLATBLOG_GOLDEN_NORMALIZE_PHP)"
+    fi
+    if cmp -s "$na" "$nb"; then
+        echo "equivalent"
+    else
+        diff -u --label "a/$label (normalized)" --label "b/$label (normalized)" "$na" "$nb"
+    fi
+    rm -f "$na" "$nb"
+}
+
 cmd_compare() {
-    local names_only=0
+    local names_only=0 normalize=0
+    NORMALIZE_PHP="${FLATBLOG_GOLDEN_NORMALIZE_PHP:-php}"
     while [ $# -gt 0 ]; do
         case "$1" in
             --names-only) names_only=1; shift ;;
+            --html-normalize) normalize=1; shift ;;
             -*) die "compare: unknown option $1" ;;
             *) break ;;
         esac
     done
-    [ $# -eq 2 ] || die "usage: compare [--names-only] <a> <b>"
+    [ $# -eq 2 ] || die "usage: compare [--names-only] [--html-normalize] <a> <b>"
     local a="$1" b="$2"
     [ -d "$a" ] && [ -d "$b" ] || die "compare: both arguments must be build output directories"
 
@@ -246,8 +266,33 @@ cmd_compare() {
             continue
         fi
 
+        # --html-normalize: changed .html files whose normalized forms match are
+        # reported as "equivalent" and don't count as a difference.
+        local equivalent=0
+        if [ $normalize -eq 1 ] && [ -n "$changes" ]; then
+            local kept="" kind path
+            while IFS="$(printf '\t')" read -r kind path; do
+                case "$kind:$path" in
+                    changed:*.html)
+                        if [ "$(html_normalized_diff "$a/$site/build/$path" "$b/$site/build/$path" "$path" | head -1)" = "equivalent" ]; then
+                            equivalent=$((equivalent + 1)); continue
+                        fi ;;
+                esac
+                kept="$kept$kind$(printf '\t')$path
+"
+            done <<EOF_CHANGES
+$changes
+EOF_CHANGES
+            changes="$(printf '%s' "$kept" | sed '/^$/d')"
+            if [ "$ea" = "$eb" ] && [ -z "$changes" ]; then
+                echo "== $site: equivalent after HTML normalization ($equivalent changed files)"
+                continue
+            fi
+        fi
+
         differ=1
         echo "== $site: DIFFERS"
+        [ $normalize -eq 0 ] || [ "${equivalent:-0}" -eq 0 ] || echo "($equivalent changed .html files are equivalent after normalization, not listed)"
         [ "$ea" = "$eb" ] || echo "exit status: $ea -> $eb"
         [ -z "$changes" ] || printf '%s\n' "$changes"
         if [ $names_only -eq 0 ] && [ "$ea" != "$eb" ]; then
@@ -258,7 +303,9 @@ cmd_compare() {
             printf '%s\n' "$changes" | while IFS="$(printf '\t')" read -r kind path; do
                 [ "$kind" = "changed" ] || continue
                 local fa="$a/$site/build/$path" fb="$b/$site/build/$path"
-                if is_text "$fa" && is_text "$fb"; then
+                if [ $normalize -eq 1 ] && [ "${path%.html}" != "$path" ]; then
+                    html_normalized_diff "$fa" "$fb" "$site/$path"
+                elif is_text "$fa" && is_text "$fb"; then
                     diff -u --label "a/$site/$path" --label "b/$site/$path" "$fa" "$fb"
                 else
                     echo "Binary files a/$site/$path and b/$site/$path differ"
