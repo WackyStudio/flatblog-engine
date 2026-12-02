@@ -43,6 +43,16 @@ class BuildDiagnostics
     }
 
     /**
+     * Forget everything collected, for the next build in the same process.
+     */
+    public function reset()
+    {
+        $this->building = [];
+        $this->entries = [];
+        $this->sourceTemplates = [];
+    }
+
+    /**
      * Run $work with the collecting error handler, recording $page as what is being built.
      */
     public function during(string $page, callable $work)

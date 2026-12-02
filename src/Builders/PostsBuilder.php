@@ -5,35 +5,20 @@ use Ausi\SlugGenerator\SlugGenerator;
 use Ausi\SlugGenerator\SlugOptions;
 use Cocur\Slugify\Slugify;
 use Illuminate\Support\Collection;
-use Psr\EventDispatcher\EventDispatcherInterface;
 use WackyStudio\Flatblog\Contracts\BuilderContract;
 use WackyStudio\Flatblog\Core\Config;
 use WackyStudio\Flatblog\Entities\PostEntity;
-use WackyStudio\Flatblog\Entities\RawEntity;
-use WackyStudio\Flatblog\Events\EntityDiscovered;
-use WackyStudio\Flatblog\Factories\PostEntityFactory;
+use WackyStudio\Flatblog\Site\Site;
 use WackyStudio\Flatblog\Templates\TemplateRenderer;
 
 class PostsBuilder implements BuilderContract
 {
 
     /**
-     * @var array
-     */
-    private $rawrawEntities;
-    /**
-     * @var PostEntityFactory
-     */
-    private $postEntityFactory;
-    /**
      * @var TemplateRenderer
      */
     private $renderer;
 
-    /**
-     * @var Collection
-     */
-    private $posts;
     /**
      * @var array
      */
@@ -44,16 +29,9 @@ class PostsBuilder implements BuilderContract
     private $config;
 
     private $slugify;
-    /**
-     * @var EventDispatcherInterface|null
-     */
-    private $events;
 
-    public function __construct(array $rawEntities, PostEntityFactory $postEntityFactory, TemplateRenderer $renderer, Config $config, ?EventDispatcherInterface $events = null)
+    public function __construct(TemplateRenderer $renderer, Config $config)
     {
-        $this->events = $events;
-        $this->rawrawEntities = $rawEntities;
-        $this->postEntityFactory = $postEntityFactory;
         $this->renderer = $renderer;
         $this->templates = $config->get('posts.templates');
         $this->config = $config;
@@ -64,68 +42,79 @@ class PostsBuilder implements BuilderContract
     /**
      * @inheritdoc
      */
-    public function build()
+    public function build(Site $site)
     {
+        $posts = $this->posts($site);
+        $categories = $this->buildCategoryList($posts);
+
         $toWrite = collect([])
-            ->merge($this->buildSinglePosts())
-            ->merge($this->buildPostsList())
-            ->merge($this->buildSingleCategories())
-            ->merge($this->buildListOfAllCategories());
+            ->merge($this->renderSinglePosts($posts))
+            ->merge($this->renderPostsList($posts, $categories))
+            ->merge($this->renderSingleCategories($posts, $categories))
+            ->merge($this->renderListOfAllCategories($categories));
 
         return $toWrite;
     }
 
-    public function buildSinglePosts()
+    public function buildSinglePosts(Site $site)
     {
-        $posts = $this->getPosts();
+        return $this->renderSinglePosts($this->posts($site));
+    }
 
-        $posts->transform(function (PostEntity $entity) use ($posts) {
+    public function buildPostsList(Site $site)
+    {
+        $posts = $this->posts($site);
 
-            $relations = collect($entity->relations)->map(function ($relation) use ($posts) {
-                $post = $posts->filter(function(PostEntity $postEntity) use($relation){
-                    return $postEntity->slugTitle === $relation;
-                })->first();
+        return $this->renderPostsList($posts, $this->buildCategoryList($posts));
+    }
 
+    public function buildSingleCategories(Site $site)
+    {
+        $posts = $this->posts($site);
 
-                if($post !== null){
-                    return $post;
-                }
-            });
+        return $this->renderSingleCategories($posts, $this->buildCategoryList($posts));
+    }
 
-            $entity->setRelations($relations->toArray());
-            return $entity;
+    public function buildListOfAllCategories(Site $site)
+    {
+        return $this->renderListOfAllCategories($this->buildCategoryList($this->posts($site)));
+    }
 
-        });
-
+    /**
+     * Relations are already resolved by the Site.
+     */
+    private function renderSinglePosts(Collection $posts)
+    {
         return $posts->flatMap(function (PostEntity $postEntity) {
             return [$postEntity->destination() => $this->renderer->render($this->templates['single'], ['post' => $postEntity], $postEntity->destination().'/')];
         });
     }
 
-    public function buildPostsList()
+    private function renderPostsList(Collection $posts, array $categories)
     {
-        $posts = $this->getPosts()->sortByDesc(function (PostEntity $postEntity) {
+        $posts = $posts->sortByDesc(function (PostEntity $postEntity) {
             return $postEntity->date->toDateString();
         });
 
         if($posts->count() > $this->config->get('posts.paginate-lists-at') )
         {
-            return $this->buildPostsListWithPagination($posts);
+            return $this->buildPostsListWithPagination($posts, $categories);
         }
 
-        return $this->buildPostListWithoutPagination($posts);
+        return $this->buildPostListWithoutPagination($posts, $categories);
     }
 
-    public function buildSingleCategories()
+    private function renderSingleCategories(Collection $posts, array $categoryList)
     {
-        $categories = $this->getPosts()->groupBy(function (PostEntity $postEntity) {
+        $categories = $posts->groupBy(function (PostEntity $postEntity) {
             return $postEntity->category;
-        })->sort()->transform(function ($item, $key) {
+        })->sort()->transform(function ($item, $key) use ($categoryList) {
+            // Known bug, kept: the sorted result is thrown away.
             $item->sortByDesc(function (PostEntity $postEntity) {
                 return $postEntity->date->toDateString();
             });
             $page = $this->getPostPrefix().'/'.$this->slugify->slugify($key).'/';
-            return $this->renderer->render($this->templates['single-category'], ['category' => $key, 'posts'=>$item, 'categories' => $this->buildCategoryList()], $page);
+            return $this->renderer->render($this->templates['single-category'], ['category' => $key, 'posts'=>$item, 'categories' => $this->copyOf($categoryList)], $page);
         })->flatMap(function($posts, $categoryName){
             $prefix = $this->getPostPrefix();
             return [$prefix.'/'.$this->slugify->slugify($categoryName) => $posts];
@@ -134,30 +123,19 @@ class PostsBuilder implements BuilderContract
         return $categories;
     }
 
-    public function buildListOfAllCategories()
+    private function renderListOfAllCategories(array $categories)
     {
-        $categories = $this->buildCategoryList();
         $prefix = $this->getPostPrefix();
 
-        return [$prefix.'/categories' => $this->renderer->render($this->templates['all-categories'], ['categories'=>$categories], $prefix.'/categories/')];
+        return [$prefix.'/categories' => $this->renderer->render($this->templates['all-categories'], ['categories'=>$this->copyOf($categories)], $prefix.'/categories/')];
     }
 
-    private function getPosts()
+    /**
+     * A collection of its own for this build, holding the Site's post objects.
+     */
+    private function posts(Site $site)
     {
-        if($this->posts == null)
-        {
-            $this->posts = collect($this->rawrawEntities)->transform(function (RawEntity $rawEntity) {
-                $post = $this->postEntityFactory->make($rawEntity);
-
-                if ($this->events !== null) {
-                    $this->events->dispatch(new EntityDiscovered(EntityDiscovered::POST, $rawEntity->getPath(), '/'.$post->destination().'/'));
-                }
-
-                return $post;
-            });
-        }
-
-        return $this->posts;
+        return collect($site->posts());
     }
 
     /**
@@ -165,11 +143,11 @@ class PostsBuilder implements BuilderContract
      *
      * @return array
      */
-    protected function buildPostListWithoutPagination(Collection $posts)
+    protected function buildPostListWithoutPagination(Collection $posts, array $categories)
     {
         $prefix = $this->getPostPrefix();
 
-        return [$prefix => $this->renderer->render($this->templates['all-posts'], ['posts' => $posts, 'categories' => $this->buildCategoryList()], $prefix.'/')];
+        return [$prefix => $this->renderer->render($this->templates['all-posts'], ['posts' => $posts, 'categories' => $this->copyOf($categories)], $prefix.'/')];
     }
 
     /**
@@ -177,19 +155,20 @@ class PostsBuilder implements BuilderContract
      *
      * @return array
      */
-    private function buildPostsListWithPagination(Collection $posts)
+    private function buildPostsListWithPagination(Collection $posts, array $categories)
     {
         $prefix = $this->getPostPrefix();
         $postsPaginated = $posts->chunk($this->config->get('posts.paginate-lists-at'));
 
         $totalPages = $postsPaginated->count();
 
-        return $postsPaginated->flatMap(function ($posts, $key) use($prefix, $totalPages){
+        return $postsPaginated->flatMap(function ($posts, $key) use($prefix, $totalPages, $categories){
             $pageNumber = $key + 1;
 
+            // Known bug, kept: only page 1 gets the categories.
             if($pageNumber == 1)
             {
-                return [$prefix => $this->renderer->render($this->templates['all-posts'], ['posts' => $posts, 'currentPage' => $pageNumber, 'totalPages' => $totalPages, 'categories' => $this->buildCategoryList()], $prefix.'/')];
+                return [$prefix => $this->renderer->render($this->templates['all-posts'], ['posts' => $posts, 'currentPage' => $pageNumber, 'totalPages' => $totalPages, 'categories' => $this->copyOf($categories)], $prefix.'/')];
             }
 
             return  [$prefix."/page/{$pageNumber}" => $this->renderer->render($this->templates['all-posts'], ['posts' => $posts, 'currentPage' => $pageNumber, 'totalPages' => $totalPages], $prefix."/page/{$pageNumber}/")];
@@ -207,11 +186,14 @@ class PostsBuilder implements BuilderContract
     }
 
     /**
+     * The category list templates get: slug => {title, postsCount}. Computed once
+     * per build; each render gets its own copy (see copyOf()).
+     *
      * @return array
      */
-    protected function buildCategoryList()
+    protected function buildCategoryList(Collection $posts)
     {
-        $categories = $this->getPosts()
+        $categories = $posts
                            ->groupBy(function (PostEntity $postEntity) {
                                return $postEntity->category;
                            })
@@ -223,6 +205,17 @@ class PostsBuilder implements BuilderContract
                                return [$this->slugify->slugify($key) => $category];
                            })->toArray();
         return $categories;
+    }
+
+    /**
+     * Fresh category objects for one render, as when the list was rebuilt for
+     * every page, so a template that changes one can't affect another page.
+     */
+    private function copyOf(array $categories)
+    {
+        return array_map(function (\stdClass $category) {
+            return clone $category;
+        }, $categories);
     }
 
 }

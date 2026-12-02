@@ -42,6 +42,7 @@ use WackyStudio\Flatblog\Reporting\Reporters;
 use WackyStudio\Flatblog\Settings\SettingsImportsHandler;
 use WackyStudio\Flatblog\Settings\SettingsParser;
 use WackyStudio\Flatblog\Settings\SettingsReferencesHandler;
+use WackyStudio\Flatblog\Site\Site;
 use WackyStudio\Flatblog\Templates\LegacyBladeDirectives;
 use WackyStudio\Flatblog\Templates\TemplateRenderer;
 
@@ -90,8 +91,10 @@ return function (Container $container) {
         return new EventDispatcher($container[ListenerProvider::class]);
     };
 
-    // Everything else is rebuilt on every lookup.
-    $factories = [
+    // Everything below is shared (one instance per application) unless it is
+    // listed in $perLookup. Shared services hold no per-build state, so one
+    // process can run many builds (Wave 4b's watch mode).
+    $services = [
     //configs
     'adapter' => function($container){
         return new LocalFilesystemAdapter($container['CWD']);
@@ -121,27 +124,24 @@ return function (Container $container) {
         });
     },
     PostsBuilder::class => function($container){
-        $rawEntities = ($container[RawEntityFactory::class])->getEntitiesForDirectory('posts');
-        return new PostsBuilder($rawEntities, $container[PostEntityFactory::class], $container[TemplateRenderer::class], $container['config'], $container[EventDispatcherInterface::class]);
+        return new PostsBuilder($container[TemplateRenderer::class], $container['config']);
     },
     PagesBuilder::class => function($container){
-        $rawEntities = ($container[RawEntityFactory::class])->getEntitiesForDirectory('pages');
-        return new PagesBuilder($rawEntities, $container[PageEntityFactory::class], $container[TemplateRenderer::class], $container['config'], $container[EventDispatcherInterface::class]);
+        return new PagesBuilder($container[TemplateRenderer::class], $container['config']);
     },
     ImageFolderBuilder::class => function($container){
-        $rawEntities = collect([])
-            ->merge(($container[RawEntityFactory::class])->getEntitiesForDirectory('posts'))
-            ->merge(($container[RawEntityFactory::class])->getEntitiesForDirectory('pages'))
-            ->toArray();
-        return new ImageFolderBuilder($rawEntities, $container[Filesystem::class], $container[EventDispatcherInterface::class]);
+        return new ImageFolderBuilder($container[EventDispatcherInterface::class]);
     },
     SitemapBuilder::class => function($container){
-        $rawPostsEntities = ($container[RawEntityFactory::class])->getEntitiesForDirectory('posts');
-        $rawPagesEntities = ($container[RawEntityFactory::class])->getEntitiesForDirectory('pages');
-        return new SitemapBuilder($rawPostsEntities, $rawPagesEntities, $container[PostEntityFactory::class], $container[PageEntityFactory::class], $container['config']);
+        return new SitemapBuilder($container['config']);
     },
     MediaFolderBuilder::class => function($container){
-        return new MediaFolderBuilder($container[Filesystem::class]);
+        return new MediaFolderBuilder;
+    },
+
+    // The content of one build, read once and shared by every builder (see Builder::stage()).
+    Site::class => function($container){
+        return new Site($container[RawEntityFactory::class], $container[PostEntityFactory::class], $container[PageEntityFactory::class], $container[Filesystem::class], $container['config'], $container[EventDispatcherInterface::class]);
     },
 
     // Factories
@@ -237,7 +237,36 @@ return function (Container $container) {
 
     ];
 
-    foreach ($factories as $id => $factory) {
-        $container[$id] = $container->factory($factory);
+    // Rebuilt on every lookup, because they hold state that belongs to one build
+    // or one file:
+    // - Site: the content of one build (Builder::stage() asks for it once per build).
+    // - PostsBuilder, PagesBuilder, TemplateRenderer, BladeInstance: Blade's view
+    //   factory caches view paths and compiled-view checks, so each build gets a
+    //   fresh one and sees templates as they are now.
+    // - markdownParser, MarkdownContentParser, CommonMarkContentParser: a parser
+    //   per Markdown file, as before; ParsedownExtra keeps state between texts.
+    // - Commands, Reporters and makers: built once per command anyway; Reporters
+    //   subscribes listeners for one command run.
+    $perLookup = [
+        Site::class,
+        PostsBuilder::class,
+        PagesBuilder::class,
+        TemplateRenderer::class,
+        BladeInstance::class,
+        'markdownParser',
+        MarkdownContentParser::class,
+        CommonMarkContentParser::class,
+        Build::class,
+        CreatePage::class,
+        CreatePost::class,
+        NewProject::class,
+        DiagnosticsSummary::class,
+        Reporters::class,
+        PostMaker::class,
+        PageMaker::class,
+    ];
+
+    foreach ($services as $id => $service) {
+        $container[$id] = in_array($id, $perLookup, true) ? $container->factory($service) : $service;
     }
 };

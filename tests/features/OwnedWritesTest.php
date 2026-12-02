@@ -132,7 +132,7 @@ class OwnedWritesTest extends TestCase
         $manifest = json_decode($this->fileSystem->read(BuildFileWriter::MANIFEST), true);
         $this->assertArrayNotHasKey('parent/child/second-child/index.html', $manifest['files']);
         $this->assertArrayNotHasKey('robots.txt', $manifest['files']);
-        $this->assertSame(hash('sha256', '<h1>Changed header</h1>'), $manifest['files']['about/index.html']);
+        $this->assertSame(hash('xxh128', '<h1>Changed header</h1>'), $manifest['files']['about/index.html']);
     }
 
     #[Test]

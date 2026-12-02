@@ -27,7 +27,7 @@ class PagesBuilderTest extends TestCase
         $this->app->getContainer()[Filesystem::class] = function() use($fileSystem){
             return $fileSystem;
         };
-        $rawEntities = ($this->app->getContainer()[RawEntityFactory::class])->getEntitiesForDirectory('pages');
+        $site = $this->siteModel();
 
         $this->app->getContainer()[TemplateRenderer::class] = function(){
             $path = __DIR__ . '/../helpers/views';
@@ -35,9 +35,9 @@ class PagesBuilderTest extends TestCase
             return new TemplateRenderer(new BladeInstance($path, $cache), $this->app->getContainer()['config']);
         };
 
-        $pagesBuilder = new PagesBuilder($rawEntities, $this->app->getContainer()[PageEntityFactory::class], $this->app->getContainer()[TemplateRenderer::class], $this->app->getContainer()['config']);
+        $pagesBuilder = new PagesBuilder($this->app->getContainer()[TemplateRenderer::class], $this->app->getContainer()['config']);
 
-        $pages = $pagesBuilder->build();
+        $pages = $pagesBuilder->build($site);
 
         $expectedContent = implode(PHP_EOL, [
            '<h1>Test header</h1>'
@@ -53,7 +53,7 @@ class PagesBuilderTest extends TestCase
         $this->app->getContainer()[Filesystem::class] = function() use($fileSystem){
             return $fileSystem;
         };
-        $rawEntities = ($this->app->getContainer()[RawEntityFactory::class])->getEntitiesForDirectory('pages');
+        $site = $this->siteModel();
 
         $this->app->getContainer()[TemplateRenderer::class] = function(){
             $path = __DIR__ . '/../helpers/views';
@@ -61,9 +61,9 @@ class PagesBuilderTest extends TestCase
             return new TemplateRenderer(new BladeInstance($path, $cache), $this->app->getContainer()['config']);
         };
 
-        $pagesBuilder = new PagesBuilder($rawEntities, $this->app->getContainer()[PageEntityFactory::class], $this->app->getContainer()[TemplateRenderer::class], $this->app->getContainer()['config']);
+        $pagesBuilder = new PagesBuilder($this->app->getContainer()[TemplateRenderer::class], $this->app->getContainer()['config']);
 
-        $pages = $pagesBuilder->build();
+        $pages = $pagesBuilder->build($site);
 
         $expectedContent = implode(PHP_EOL, [
             '<h1>Test header</h1>'
@@ -80,7 +80,7 @@ class PagesBuilderTest extends TestCase
         $this->app->getContainer()[Filesystem::class] = function() use($fileSystem){
             return $fileSystem;
         };
-        $rawEntities = ($this->app->getContainer()[RawEntityFactory::class])->getEntitiesForDirectory('pages');
+        $site = $this->siteModel();
 
         $this->app->getContainer()[TemplateRenderer::class] = function(){
             $path = __DIR__ . '/../helpers/views';
@@ -88,9 +88,9 @@ class PagesBuilderTest extends TestCase
             return new TemplateRenderer(new BladeInstance($path, $cache), $this->app->getContainer()['config']);
         };
 
-        $pagesBuilder = new PagesBuilder($rawEntities, $this->app->getContainer()[PageEntityFactory::class], $this->app->getContainer()[TemplateRenderer::class], $this->app->getContainer()['config']);
+        $pagesBuilder = new PagesBuilder($this->app->getContainer()[TemplateRenderer::class], $this->app->getContainer()['config']);
 
-        $pages = $pagesBuilder->build();
+        $pages = $pagesBuilder->build($site);
 
         $expectedContent = implode(PHP_EOL, [
             '<h1>Test header</h1>'

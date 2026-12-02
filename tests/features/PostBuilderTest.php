@@ -311,7 +311,7 @@ class PostBuilderTest extends TestCase
         $this->app->getContainer()[Filesystem::class] = function() use($fileSystem){
           return $fileSystem;
         };
-        $rawEntities = ($this->app->getContainer()[RawEntityFactory::class])->getEntitiesForDirectory('posts');
+        $site = $this->siteModel();
 
         $this->app->getContainer()[TemplateRenderer::class] = function(){
             $path = __DIR__ . '/../helpers/views';
@@ -319,7 +319,7 @@ class PostBuilderTest extends TestCase
             return new TemplateRenderer(new BladeInstance($path, $cache), $this->app->getContainer()['config']);
         };
 
-        $postBuilder = new PostsBuilder($rawEntities, $this->app->getContainer()[PostEntityFactory::class], $this->app->getContainer()[TemplateRenderer::class], $this->app->getContainer()['config']);
+        $postBuilder = new PostsBuilder($this->app->getContainer()[TemplateRenderer::class], $this->app->getContainer()['config']);
 
         $expectedContentForBackendPost = implode(PHP_EOL, [
             '<p>SEO Title</p>',
@@ -347,7 +347,7 @@ class PostBuilderTest extends TestCase
             '',
         ]);
 
-        $singlePosts = $postBuilder->buildSinglePosts();
+        $singlePosts = $postBuilder->buildSinglePosts($site);
 
         $this->assertArrayHasKey('blog/back-end/do-you-really-need-a-backend-for-that', $singlePosts);
         $this->assertArrayHasKey('blog/front-end/sass-tricks-you-should-know', $singlePosts);
@@ -404,7 +404,7 @@ class PostBuilderTest extends TestCase
         $this->app->getContainer()[Filesystem::class] = function() use($fileSystem){
             return $fileSystem;
         };
-        $rawEntities = ($this->app->getContainer()[RawEntityFactory::class])->getEntitiesForDirectory('posts');
+        $site = $this->siteModel();
 
         $this->app->getContainer()[TemplateRenderer::class] = function(){
             $path = __DIR__ . '/../helpers/views';
@@ -412,7 +412,7 @@ class PostBuilderTest extends TestCase
             return new TemplateRenderer(new BladeInstance($path, $cache), $this->app->getContainer()['config']);
         };
 
-        $postBuilder = new PostsBuilder($rawEntities, $this->app->getContainer()[PostEntityFactory::class], $this->app->getContainer()[TemplateRenderer::class], $this->app->getContainer()['config']);
+        $postBuilder = new PostsBuilder($this->app->getContainer()[TemplateRenderer::class], $this->app->getContainer()['config']);
 
         $expectedContentForFrontendPost = implode(PHP_EOL, [
             '<p>SEO Title</p>',
@@ -427,7 +427,7 @@ class PostBuilderTest extends TestCase
             '',
         ]);
 
-        $singlePosts = $postBuilder->buildSinglePosts();
+        $singlePosts = $postBuilder->buildSinglePosts($site);
 
         $this->assertArrayHasKey('blog/aeoeaa/sass-tricks-you-should-know', $singlePosts);
 
@@ -577,7 +577,7 @@ class PostBuilderTest extends TestCase
         $this->app->getContainer()[Filesystem::class] = function() use($fileSystem){
             return $fileSystem;
         };
-        $rawEntities = ($this->app->getContainer()[RawEntityFactory::class])->getEntitiesForDirectory('posts');
+        $site = $this->siteModel();
 
         $this->app->getContainer()[TemplateRenderer::class] = function(){
             $path = __DIR__ . '/../helpers/views';
@@ -585,7 +585,7 @@ class PostBuilderTest extends TestCase
             return new TemplateRenderer(new BladeInstance($path, $cache), $this->app->getContainer()['config']);
         };
 
-        $postBuilder = new PostsBuilder($rawEntities, $this->app->getContainer()[PostEntityFactory::class], $this->app->getContainer()[TemplateRenderer::class], $this->app->getContainer()['config']);
+        $postBuilder = new PostsBuilder($this->app->getContainer()[TemplateRenderer::class], $this->app->getContainer()['config']);
 
         $expectedContentForBackendPost = implode(PHP_EOL, [
             '<p>SEO Title</p>',
@@ -631,7 +631,7 @@ class PostBuilderTest extends TestCase
             '',
         ]);
 
-        $singlePosts = $postBuilder->buildSinglePosts();
+        $singlePosts = $postBuilder->buildSinglePosts($site);
 
 
         $this->assertArrayHasKey('blog/back-end/do-you-really-need-a-backend-for-that', $singlePosts);
@@ -651,7 +651,7 @@ class PostBuilderTest extends TestCase
         $this->app->getContainer()[Filesystem::class] = function() use($fileSystem){
             return $fileSystem;
         };
-        $rawEntities = ($this->app->getContainer()[RawEntityFactory::class])->getEntitiesForDirectory('posts');
+        $site = $this->siteModel();
 
         $this->app->getContainer()[TemplateRenderer::class] = function(){
             $path = __DIR__ . '/../helpers/views';
@@ -659,7 +659,7 @@ class PostBuilderTest extends TestCase
             return new TemplateRenderer(new BladeInstance($path, $cache), $this->app->getContainer()['config']);
         };
 
-        $postBuilder = new PostsBuilder($rawEntities, $this->app->getContainer()[PostEntityFactory::class], $this->app->getContainer()[TemplateRenderer::class], $this->app->getContainer()['config']);
+        $postBuilder = new PostsBuilder($this->app->getContainer()[TemplateRenderer::class], $this->app->getContainer()['config']);
 
         $expectedContent = implode(PHP_EOL, [
             '<div>',
@@ -681,7 +681,7 @@ class PostBuilderTest extends TestCase
             '',
         ]);
 
-        $result = $postBuilder->buildPostsList();
+        $result = $postBuilder->buildPostsList($site);
 
         $this->assertEquals($expectedContent, $result['blog']);
     }
@@ -694,7 +694,7 @@ class PostBuilderTest extends TestCase
         $this->app->getContainer()[Filesystem::class] = function() use($fileSystem){
             return $fileSystem;
         };
-        $rawEntities = ($this->app->getContainer()[RawEntityFactory::class])->getEntitiesForDirectory('posts');
+        $site = $this->siteModel();
 
         $this->app->getContainer()[TemplateRenderer::class] = function(){
             $path = __DIR__ . '/../helpers/views';
@@ -711,7 +711,7 @@ class PostBuilderTest extends TestCase
         ]);
         $config->shouldReceive('get')->with('posts.prefix')->andReturn('blog');
 
-        $postBuilder = new PostsBuilder($rawEntities, $this->app->getContainer()[PostEntityFactory::class], $this->app->getContainer()[TemplateRenderer::class], $config);
+        $postBuilder = new PostsBuilder($this->app->getContainer()[TemplateRenderer::class], $config);
 
         $expectedContentPageOne = implode(PHP_EOL, [
             '<div>',
@@ -781,7 +781,7 @@ class PostBuilderTest extends TestCase
             ''
         ]);
 
-        $result = $postBuilder->buildPostsList();
+        $result = $postBuilder->buildPostsList($site);
 
         $this->assertEquals($expectedContentPageOne, $result['blog']);
         $this->assertEquals($expectedContentPageTwo, $result['blog/page/2']);
@@ -794,7 +794,7 @@ class PostBuilderTest extends TestCase
         $this->app->getContainer()[Filesystem::class] = function() use($fileSystem){
             return $fileSystem;
         };
-        $rawEntities = ($this->app->getContainer()[RawEntityFactory::class])->getEntitiesForDirectory('posts');
+        $site = $this->siteModel();
 
         $this->app->getContainer()[TemplateRenderer::class] = function(){
             $path = __DIR__ . '/../helpers/views';
@@ -812,7 +812,7 @@ class PostBuilderTest extends TestCase
         ]);
         $config->shouldReceive('get')->with('posts.prefix')->andReturn('blog');
 
-        $postBuilder = new PostsBuilder($rawEntities, $this->app->getContainer()[PostEntityFactory::class], $this->app->getContainer()[TemplateRenderer::class], $config);
+        $postBuilder = new PostsBuilder($this->app->getContainer()[TemplateRenderer::class], $config);
 
         $expectedContent = implode(PHP_EOL, [
             '<ul>',
@@ -838,7 +838,7 @@ class PostBuilderTest extends TestCase
             '',
         ]);
 
-        $result = $postBuilder->buildPostsList();
+        $result = $postBuilder->buildPostsList($site);
 
         $this->assertEquals($expectedContent, $result['blog']);
     }
@@ -850,7 +850,7 @@ class PostBuilderTest extends TestCase
         $this->app->getContainer()[Filesystem::class] = function() use($fileSystem){
             return $fileSystem;
         };
-        $rawEntities = ($this->app->getContainer()[RawEntityFactory::class])->getEntitiesForDirectory('posts');
+        $site = $this->siteModel();
 
         $this->app->getContainer()[TemplateRenderer::class] = function(){
             $path = __DIR__ . '/../helpers/views';
@@ -858,7 +858,7 @@ class PostBuilderTest extends TestCase
             return new TemplateRenderer(new BladeInstance($path, $cache), $this->app->getContainer()['config']);
         };
 
-        $postBuilder = new PostsBuilder($rawEntities, $this->app->getContainer()[PostEntityFactory::class], $this->app->getContainer()[TemplateRenderer::class], $this->app->getContainer()['config']);
+        $postBuilder = new PostsBuilder($this->app->getContainer()[TemplateRenderer::class], $this->app->getContainer()['config']);
 
         $expectedContentBackend = implode(PHP_EOL, [
            '<h1>Back end</h1>',
@@ -886,7 +886,7 @@ class PostBuilderTest extends TestCase
             ''
         ]);
 
-        $categories = $postBuilder->buildSingleCategories();
+        $categories = $postBuilder->buildSingleCategories($site);
 
 
         $this->assertEquals($expectedContentBackend, $categories['blog/back-end']);
@@ -900,7 +900,7 @@ class PostBuilderTest extends TestCase
         $this->app->getContainer()[Filesystem::class] = function() use($fileSystem){
             return $fileSystem;
         };
-        $rawEntities = ($this->app->getContainer()[RawEntityFactory::class])->getEntitiesForDirectory('posts');
+        $site = $this->siteModel();
 
         $this->app->getContainer()[TemplateRenderer::class] = function(){
             $path = __DIR__ . '/../helpers/views';
@@ -908,7 +908,7 @@ class PostBuilderTest extends TestCase
             return new TemplateRenderer(new BladeInstance($path, $cache), $this->app->getContainer()['config']);
         };
 
-        $postBuilder = new PostsBuilder($rawEntities, $this->app->getContainer()[PostEntityFactory::class], $this->app->getContainer()[TemplateRenderer::class], $this->app->getContainer()['config']);
+        $postBuilder = new PostsBuilder($this->app->getContainer()[TemplateRenderer::class], $this->app->getContainer()['config']);
 
         $expectedContent = implode(PHP_EOL, [
             '<ul>',
@@ -917,7 +917,7 @@ class PostBuilderTest extends TestCase
             '</ul>'
         ]);
 
-        $result = $postBuilder->buildListOfAllCategories();
+        $result = $postBuilder->buildListOfAllCategories($site);
 
         $this->assertEquals($expectedContent, $result['blog/categories']);
     }
@@ -929,7 +929,7 @@ class PostBuilderTest extends TestCase
         $this->app->getContainer()[Filesystem::class] = function() use($fileSystem){
             return $fileSystem;
         };
-        $rawEntities = ($this->app->getContainer()[RawEntityFactory::class])->getEntitiesForDirectory('posts');
+        $site = $this->siteModel();
 
         $this->app->getContainer()[TemplateRenderer::class] = function(){
             $path = __DIR__ . '/../helpers/views';
@@ -937,9 +937,9 @@ class PostBuilderTest extends TestCase
             return new TemplateRenderer(new BladeInstance($path, $cache), $this->app->getContainer()['config']);
         };
 
-        $postBuilder = new PostsBuilder($rawEntities, $this->app->getContainer()[PostEntityFactory::class], $this->app->getContainer()[TemplateRenderer::class], $this->app->getContainer()['config']);
+        $postBuilder = new PostsBuilder($this->app->getContainer()[TemplateRenderer::class], $this->app->getContainer()['config']);
 
-        $toWrite = $postBuilder->build();
+        $toWrite = $postBuilder->build($site);
 
         $this->assertArrayHasKey('blog/back-end/do-you-really-need-a-backend-for-that', $toWrite);
         $this->assertArrayHasKey('blog/front-end/sass-tricks-you-should-know', $toWrite);
@@ -957,7 +957,7 @@ class PostBuilderTest extends TestCase
         $this->app->getContainer()[Filesystem::class] = function() use($fileSystem){
             return $fileSystem;
         };
-        $rawEntities = ($this->app->getContainer()[RawEntityFactory::class])->getEntitiesForDirectory('posts');
+        $site = $this->siteModel();
 
         $this->app->getContainer()[TemplateRenderer::class] = function(){
             $path = __DIR__ . '/../helpers/views';
@@ -975,7 +975,7 @@ class PostBuilderTest extends TestCase
         ]);
         $config->shouldReceive('get')->with('posts.prefix')->andReturn('blog');
 
-        $postBuilder = new PostsBuilder($rawEntities, $this->app->getContainer()[PostEntityFactory::class], $this->app->getContainer()[TemplateRenderer::class], $config);
+        $postBuilder = new PostsBuilder($this->app->getContainer()[TemplateRenderer::class], $config);
 
         $expectedContentBackend = implode(PHP_EOL, [
             '<ul>',
@@ -1011,7 +1011,7 @@ class PostBuilderTest extends TestCase
             ''
         ]);
 
-        $categories = $postBuilder->buildSingleCategories();
+        $categories = $postBuilder->buildSingleCategories($site);
 
         $this->assertEquals($expectedContentBackend, $categories['blog/back-end']);
         $this->assertEquals($expectedContentFrontend, $categories['blog/front-end']);

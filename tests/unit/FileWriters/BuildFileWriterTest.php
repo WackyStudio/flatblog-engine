@@ -72,7 +72,37 @@ class BuildFileWriterTest extends TestCase
 
         $this->assertSame('pdf bytes', $fileSystem->read('build/media/a.pdf'));
         $manifest = json_decode($fileSystem->read(BuildFileWriter::MANIFEST), true);
-        $this->assertSame(['version' => 1, 'files' => ['media/a.pdf' => hash('sha256', 'pdf bytes')]], $manifest);
+        $this->assertSame(['version' => 2, 'hash' => 'xxh128', 'files' => ['media/a.pdf' => hash('xxh128', 'pdf bytes')]], $manifest);
+    }
+
+    #[Test]
+    public function a_version_1_sha256_manifest_still_decides_what_to_delete()
+    {
+        $fileSystem = $this->createFilesystem(['build' => ['old.html' => 'old', 'edited.html' => 'edited by hand']]);
+        $fileSystem->write(BuildFileWriter::MANIFEST, json_encode(['version' => 1, 'files' => [
+            'old.html' => hash('sha256', 'old'),
+            'edited.html' => hash('sha256', 'as written'),
+        ]]));
+
+        $plan = $this->publish($fileSystem, ['new' => 'new']);
+
+        $this->assertSame(['old.html'], $plan['delete'], 'Owned and untouched: deleted. Changed since: kept.');
+        $this->assertFalse($fileSystem->has('build/old.html'));
+        $this->assertTrue($fileSystem->has('build/edited.html'));
+        $manifest = json_decode($fileSystem->read(BuildFileWriter::MANIFEST), true);
+        $this->assertSame(['version' => 2, 'hash' => 'xxh128', 'files' => ['new/index.html' => hash('xxh128', 'new')]], $manifest);
+    }
+
+    #[Test]
+    public function a_manifest_with_an_unknown_hash_deletes_nothing()
+    {
+        $fileSystem = $this->createFilesystem(['build' => ['old.html' => 'old']]);
+        $fileSystem->write(BuildFileWriter::MANIFEST, json_encode(['version' => 3, 'hash' => 'md5', 'files' => ['old.html' => hash('md5', 'old')]]));
+
+        $plan = $this->publish($fileSystem, ['new' => 'new']);
+
+        $this->assertSame([], $plan['delete']);
+        $this->assertTrue($fileSystem->has('build/old.html'));
     }
 
     #[Test]

@@ -1,25 +1,14 @@
 <?php
 namespace WackyStudio\Flatblog\Builders;
 
-use League\Flysystem\Filesystem;
 use Psr\EventDispatcher\EventDispatcherInterface;
 use WackyStudio\Flatblog\Contracts\BuilderContract;
-use WackyStudio\Flatblog\Entities\RawEntity;
 use WackyStudio\Flatblog\Events\ImageProcessed;
-use WackyStudio\Flatblog\Filesystem\Listing;
 use WackyStudio\Flatblog\Output\SourceFile;
+use WackyStudio\Flatblog\Site\Site;
 
 class ImageFolderBuilder implements BuilderContract
 {
-
-    /**
-     * @var array
-     */
-    private $rawEntities;
-    /**
-     * @var Filesystem
-     */
-    private $fileSystem;
 
     private $imagesFileTypes = [
         'jpg',
@@ -35,11 +24,9 @@ class ImageFolderBuilder implements BuilderContract
      */
     private $events;
 
-    public function __construct(array $rawEntities, Filesystem $fileSystem, ?EventDispatcherInterface $events = null)
+    public function __construct(?EventDispatcherInterface $events = null)
     {
         $this->events = $events;
-        $this->rawEntities = $rawEntities;
-        $this->fileSystem = $fileSystem;
     }
 
     /**
@@ -48,13 +35,11 @@ class ImageFolderBuilder implements BuilderContract
      *
      * @return array<string, SourceFile> Path in build/ => source file
      */
-    public function build()
+    public function build(Site $site)
     {
         $images = [];
 
-        collect($this->rawEntities)->flatMap(function (RawEntity $rawEntity) {
-            return collect(Listing::contents($this->fileSystem, $rawEntity->getPath().'/images'));
-        })->filter(function($file){
+        collect($site->images())->filter(function($file){
             return $file['type'] !== 'dir';
         })->filter(function($file){
             return collect($this->imagesFileTypes)->contains($file['extension']);
