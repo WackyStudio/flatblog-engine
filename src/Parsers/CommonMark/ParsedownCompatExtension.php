@@ -19,6 +19,8 @@ use League\CommonMark\Node\Node;
  *   The stock AutolinkExtension would link e-mail addresses and `www.` too.
  * - Quote blocks separated only by blank lines are one blockquote, as in
  *   Parsedown. Plain CommonMark makes one blockquote per `>` paragraph.
+ * - HTML entities in text are written as the source spells them (see
+ *   EntityPassthroughParser).
  */
 class ParsedownCompatExtension implements ExtensionInterface
 {
@@ -27,6 +29,8 @@ class ParsedownCompatExtension implements ExtensionInterface
 
     public function register(EnvironmentBuilderInterface $environment): void
     {
+        // Ahead of CommonMark's EntityParser (priority 70).
+        $environment->addInlineParser(new EntityPassthroughParser(), 75);
         $environment->addEventListener(DocumentParsedEvent::class, [$this, 'linkBareUrls']);
         $environment->addEventListener(DocumentParsedEvent::class, [$this, 'mergeAdjacentBlockQuotes']);
     }

@@ -28,7 +28,11 @@ class CommonMarkContentParserTest extends TestCase
             'link' => ['[a](/b)', '<p><a href="/b">a</a></p>'],
             'image' => ['![alt](/i.png)', '<p><img src="/i.png" alt="alt" /></p>'],
             'inline html' => ['a <strong class="x">b</strong><br>c', '<p>a <strong class="x">b</strong><br>c</p>'],
-            'html entities pass through' => ['a&#46;b &amp; c', '<p>a.b &amp; c</p>'],
+            'html entities pass through as written' => ['a&#46;b &amp; c&nbsp;d', '<p>a&#46;b &amp; c&nbsp;d</p>'],
+            'entity-obfuscated e-mail stays obfuscated' => [
+                "* <a href='mailt&#111;&#58;a&#64;b.dk'>a&#64;b&#46;dk</a>",
+                "<ul>\n<li><a href='mailt&#111;&#58;a&#64;b.dk'>a&#64;b&#46;dk</a></li>\n</ul>",
+            ],
             'html comment' => ["* a\n\n<!-- * b -->", "<ul>\n<li>a</li>\n</ul>\n<!-- * b -->"],
             'raw html block, kept as is' => [
                 "<ul>\n    <li><i class=\"mdi\"></i> one</a></li>\n</ul>",
@@ -61,7 +65,7 @@ class CommonMarkContentParserTest extends TestCase
         );
         $this->assertSame(
             '<p><a href="http://a.example/?q=1&amp;r=2">http://a.example/?q=1&amp;r=2</a></p>',
-            $this->parse('http://a.example/?q=1&amp;r=2')
+            $this->parse('http://a.example/?q=1&r=2')
         );
     }
 
