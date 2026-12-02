@@ -172,7 +172,7 @@ The output embeds absolute paths. The warning text above, for example, includes 
 
 A side effect is that two builds can't share a scratch dir at the same time.
 
-Since Wave 2, PHP warnings no longer print into pages, and `reference-wave2` contains no scratch paths. Parallel sessions can therefore each use their own scratch dir: `FLATBLOG_GOLDEN_SCRATCH=$HOME/flatblog-golden/scratch-<wave>`. Snapshots and references stay shared. If a diff ever shows nothing but a scratch path, this is the cause.
+Since Wave 2, PHP warnings no longer print into pages, and `reference-wave2` contains no scratch paths. Parallel sessions can therefore each use their own scratch dir: `FLATBLOG_GOLDEN_SCRATCH=$HOME/flatblog-golden/scratch-<wave>.noindex`. Keep the `.noindex` suffix (the default scratch dir has it too): otherwise Spotlight indexes every fresh copy, which inflates and destabilises wall times. Snapshots and references stay shared. If a diff ever shows nothing but a scratch path, this is the cause.
 
 ## The fixture site
 

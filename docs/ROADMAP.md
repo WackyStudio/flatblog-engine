@@ -245,7 +245,7 @@ This wave fixes a problem sites hit today (Mix/Vite output deleted, workarounds 
 
 - **What:**
   - **Write only what changed, and own only what we wrote.** This replaces today's delete-everything-except-an-extension-list.
-    - Engine keeps a manifest of the files it wrote last time: `temp/build-manifest.json`, path → sha256.
+    - Engine keeps a manifest of the files it wrote last time: `temp/build-manifest.json`, path → xxh128 (manifest version 2 since Wave 4; sha256 was too slow on image-heavy sites).
     - Every page, image and media file is first produced in memory or in a staging area. Nothing in `build/` is touched until the whole build has succeeded. If anything fails, `build/` stays exactly as it was.
     - After success, these are the only changes to `build/`:
       - files whose content changed (hash differs) are written
@@ -272,7 +272,7 @@ This wave fixes a problem sites hit today (Mix/Vite output deleted, workarounds 
   - Make extensions case-insensitive, and add `jpeg` and `avif`.
   - Add opt-in nested output paths to avoid collisions.
   - Add opt-in resize and WebP/AVIF variants through GD or Imagick, chosen at runtime.
-  - **Content-hash cache:** processed variants are cached in `temp/` under the key (source sha256 + options). An unchanged image is never reprocessed, not even in a full build. Combined with Wave 6's hash-compared writes, an unchanged image is never rewritten either. In watch mode, Wave 4b processes only the image that changed.
+  - **Content-hash cache:** processed variants are cached in `temp/` under the key (source xxh128 + options). An unchanged image is never reprocessed, not even in a full build. Combined with Wave 6's hash-compared writes, an unchanged image is never rewritten either. In watch mode, Wave 4b processes only the image that changed.
 - **Gate:** the Wave 0 measurements.
 - **Done when:** existing sites have an empty diff with the defaults.
 

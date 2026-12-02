@@ -14,7 +14,7 @@ set -o pipefail
 GOLDEN_HOME="${FLATBLOG_GOLDEN_HOME:-$HOME/flatblog-golden}"
 CORPUS="$GOLDEN_HOME/corpus.txt"
 SNAPSHOTS="$GOLDEN_HOME/snapshots"
-SCRATCH="${FLATBLOG_GOLDEN_SCRATCH:-$GOLDEN_HOME/scratch}"
+SCRATCH="${FLATBLOG_GOLDEN_SCRATCH:-$GOLDEN_HOME/scratch.noindex}"
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "$SCRIPT_DIR/../.." && pwd)"
