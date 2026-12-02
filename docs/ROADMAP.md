@@ -19,7 +19,7 @@ The rules every wave must follow are in [CLAUDE.md](../CLAUDE.md).
 ## Open decisions (Thomas)
 
 - **Netlify extensions.** Sites build on Netlify, which offers PHP 7.4–8.5 through the `PHP_VERSION` env var. Thomas confirmed this; Netlify's public docs (Oct 2026) list only up to 8.3. Before the rollout, capture `php -v && php -m` from a Netlify build log. Until then, the engine requires no extension beyond what PHP itself bundles. `intl` has been missing there before, which is why `cocur/slugify` replaced the intl-based slugger in 0.0.6.
-- **Expected CommonMark diff.** This is decided after Wave 5 shows the actual diff.
+- **Expected CommonMark diff.** Decided: CommonMark becomes the default from the next major release (Wave 5b). Every corpus site renders identical or equivalent after HTML normalization.
 - **Image URL scheme.** Nested paths would avoid collisions, but they change URLs, so the change has to be opt-in.
 
 ## Golden master
@@ -51,7 +51,7 @@ Everything lives **outside the repo** in `~/flatblog-golden/`. The repo is publi
 - `BuildFileWriter::removeBuildFiles` deletes in place, so a failed build leaves a broken `build/`. Stale assets with kept extensions are never removed.
 - `PostMaker` writes only 5 of the 12 required keys, so a new post won't build.
 - `PostEntityFactory.php:81` does not slugify category links. A post in `æbler og øl` links to `/blog/æbler og øl`, but the category page is written to `/blog/aebler-og-oel`, so the link is dead. Found in Wave 0.
-- `MarkdownContentParser` (ParsedownExtra) HTML-escapes footnote bodies (`&lt;p&gt;…`). Wave 5 should fix this. Found in Wave 0.
+- `MarkdownContentParser` (ParsedownExtra) HTML-escapes footnote bodies (`&lt;p&gt;…`). Fixed by CommonMark (Wave 5, default from Wave 5b); `markdown: parsedown` keeps it. Found in Wave 0.
 
 ## Waves
 
@@ -61,7 +61,7 @@ Each wave has a type:
 
 Each wave is one branch off `modernize`, in its own worktree session. Thomas merges.
 
-**Execution order** (wave numbers are names, not order): 0 → 1 → 2 → 6 → 3 → 4 → 4b → 4c → 5 → 7 → 8 (conditional) → 9 → 10 (optional).
+**Execution order** (wave numbers are names, not order): 0 → 1 → 2 → 6 → 3 → 4 → 4b → 4c → 5 → 5b → 7 → 8 (conditional) → 9 → 10 (optional).
 
 **Goal behind 4b and 4c:** a change seen by Vite's file watcher rebuilds exactly what it affects. Only the HTML files and images that actually change are written. That gives a fast edit loop without giving up correctness.
 
@@ -238,6 +238,16 @@ Each wave is one branch off `modernize`, in its own worktree session. Thomas mer
   - Configure it to match Markdown Extra where sites rely on it (tables, footnotes, attributes, `markdown="1"`).
 - **Outcome:** CommonMark is opt-in per site (`markdown: commonmark` in `config.yml`); ParsedownExtra stays the default. The default flips only in a later major release, once every site has been checked during rollout.
 - **Done when:** the declared diff has been reviewed by Thomas.
+
+### Wave 5b: CommonMark as the default (B, next major release)
+
+- **What:** `league/commonmark` with `ParsedownCompatExtension` is the default Markdown parser. No `markdown:` key (or no `config.yml`) means CommonMark.
+- **Escape hatch:** `markdown: parsedown` in `config.yml` keeps ParsedownExtra 0.7, byte-identical to the previous default (checked with a plain `compare` on both corpora). It stays supported, together with its Composer pin.
+- **Compat extension** reproduces Parsedown where sites depend on it: bare `http(s)://` linking, merged adjacent quotes, entities as written, `~~` only, emphasis Parsedown accepted without flanking rules (`** text**`), code blocks without the trailing newline (blank-line runs collapse to one), link destinations as written (not percent-encoded), and an HTML block right after a list or quote staying inside it. `ParsedownCompatTest` checks each against the real ParsedownExtra.
+- **Not supported (Markdown Extra):** abbreviations (`*[HTML]: …`) and `markdown="1"` on HTML blocks. No corpus site uses them; a site that does sets `markdown: parsedown`. Footnote bodies render as HTML instead of escaped text (the known bug, fixed).
+- **Golden:** the 12 corpus sites (main + extra) are identical or equivalent after `compare --html-normalize` against the Parsedown references. The fixture differs only by footnotes, abbreviations and `markdown="1"`. `reference-wave6` no longer matches the default output, so the next reference is built after this merges.
+- **Invariant 2** (default reproduces old output) has an explicit exception for this switch, see `CLAUDE.md`.
+
 
 ### Wave 6: Safe builds and correct paths (B), runs right after Wave 2
 
