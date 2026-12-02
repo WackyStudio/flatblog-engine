@@ -321,7 +321,7 @@ This wave fixes a problem sites hit today (Mix/Vite output deleted, workarounds 
   - `flatblog explain <path>`: which outputs a source file affects
   - `flatblog schema`: JSON Schema for `config.yml` and `settings.yml`, for editors and agents
   - `create:page` and `create:post`: produce complete, valid files
-- **MCP (optional, decide once the CLI exists):** `flatblog mcp` is a stdio MCP server that exposes `check`, `list`, `explain`, `build`, `create` and the docs as resources. It is one integration that Claude Code, Claude Desktop and Codex all speak, and a thin wrapper over the CLI.
+- **MCP: deferred, not built.** Agents with a shell (Claude Code, Codex) use the CLI's `--json` directly. For clients without a shell (Claude Desktop chat, content editors), off-the-shelf servers already cover it: `@modelcontextprotocol/server-filesystem` for files, or Desktop Commander for files plus `flatblog check`/`build`. `@netlify/mcp` helps with deploys and `PHP_VERSION`. `docs/cli.md` gets a short "Using flatblog from Claude Desktop" section showing that setup. If a dedicated `flatblog mcp` is ever needed, build it as a thin wrapper over the CLI with the official PHP SDK (`mcp/sdk`, 0.x as of Nov 2026), not hand-rolled JSON-RPC.
 - **Done when:**
   - Every documented rule is covered by the fixture site or a test.
   - No doc file exceeds its size budget.
