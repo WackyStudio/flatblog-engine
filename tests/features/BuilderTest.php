@@ -20,16 +20,6 @@ class BuilderTest extends TestCase
         parent::setUp();
         $this->fileSystem = $this->createVirtualFilesystemForPagesAndPosts();
 
-    }
-    
-    protected function tearDown(): void
-    {
-        parent::tearDown();
-    }
-    
-    #[Test]
-    public function it_runs_through_all_builders_and_builds_site()
-    {
         $this->app->getContainer()[Filesystem::class] = function() {
             return $this->fileSystem;
         };
@@ -38,10 +28,17 @@ class BuilderTest extends TestCase
             $cache = __DIR__ . '/../temp';
             return new TemplateRenderer(new BladeInstance($path, $cache),  Mockery::mock(Config::class)->shouldReceive('all')->andReturn([])->getMock());
         };
+    }
 
-        $builder = new Builder($this->app->getContainer()[BuildFileWriter::class], $this->app->getContainer());
+    private function builder()
+    {
+        return new Builder($this->app->getContainer()[BuildFileWriter::class], $this->app->getContainer());
+    }
 
-        $builder->build();
+    #[Test]
+    public function it_runs_through_all_builders_and_builds_site()
+    {
+        $this->builder()->build();
 
         $this->assertTrue($this->fileSystem->has('build'));
         $this->assertTrue($this->fileSystem->has('build/index.html'));
@@ -59,32 +56,58 @@ class BuilderTest extends TestCase
         $this->assertTrue($this->fileSystem->has('build/images/childImage.gif'));
         $this->assertTrue($this->fileSystem->has('build/images/parentImage.png'));
         $this->assertTrue($this->fileSystem->has('build/images/aboutImage.jpg'));
+        $this->assertTrue($this->fileSystem->has('build/sitemap.txt'));
+        $this->assertTrue($this->fileSystem->has(BuildFileWriter::MANIFEST));
     }
 
     #[Test]
-    public function it_clears_build_dir_before_build()
+    public function stage_builds_everything_in_memory_and_writes_nothing()
+    {
+        $output = $this->builder()->stage();
+
+        $this->assertTrue($output->has('index.html'));
+        $this->assertTrue($output->has('blog/frontend/sass-tricks-you-should-know/index.html'));
+        $this->assertTrue($output->has('images/someimage.jpg'));
+        $this->assertTrue($output->has('sitemap.txt'));
+        $this->assertFalse($this->fileSystem->has('build'));
+        $this->assertFalse($this->fileSystem->has(BuildFileWriter::MANIFEST));
+    }
+
+    #[Test]
+    public function a_first_build_without_a_manifest_deletes_nothing()
     {
         $this->fileSystem->write('build/testClearing.txt', 'some content');
+        $this->fileSystem->write('build/stale/index.html', 'left by an old build');
         $this->fileSystem->write('build/css/style.css', 'css');
         $this->fileSystem->write('build/js/app.js', 'js');
 
-        $this->app->getContainer()[Filesystem::class] = function() {
-            return $this->fileSystem;
-        };
+        $this->builder()->build();
 
-        $this->app->getContainer()[TemplateRenderer::class] = function(){
-            $path = __DIR__ . '/../helpers/views';
-            $cache = __DIR__ . '/../temp';
-            return new TemplateRenderer(new BladeInstance($path, $cache),  Mockery::mock(Config::class)->shouldReceive('all')->andReturn([])->getMock());
-        };
-
-        $builder = new Builder($this->app->getContainer()[BuildFileWriter::class], $this->app->getContainer());
-
-        $builder->build();
-
-        $this->assertFalse($this->fileSystem->has('build/testClearing.txt'));
+        $this->assertTrue($this->fileSystem->has('build/testClearing.txt'));
+        $this->assertTrue($this->fileSystem->has('build/stale/index.html'));
         $this->assertTrue($this->fileSystem->has('build/css/style.css'));
         $this->assertTrue($this->fileSystem->has('build/js/app.js'));
+        $this->assertTrue($this->fileSystem->has('build/about/index.html'));
+    }
+
+    #[Test]
+    public function clean_deletes_leftovers_by_the_old_extension_rule_once()
+    {
+        $this->fileSystem->write('build/testClearing.txt', 'some content');
+        $this->fileSystem->write('build/stale/index.html', 'left by an old build');
+        $this->fileSystem->write('build/css/style.css', 'css');
+        $this->fileSystem->write('build/js/app.js', 'js');
+        $this->fileSystem->write('build/fonts/a.woff2', 'font');
+
+        $this->builder()->build(true);
+
+        $this->assertFalse($this->fileSystem->has('build/testClearing.txt'));
+        $this->assertFalse($this->fileSystem->has('build/stale/index.html'));
+        $this->assertFalse($this->fileSystem->directoryExists('build/stale'));
+        $this->assertTrue($this->fileSystem->has('build/css/style.css'));
+        $this->assertTrue($this->fileSystem->has('build/js/app.js'));
+        $this->assertTrue($this->fileSystem->has('build/fonts/a.woff2'));
+        $this->assertTrue($this->fileSystem->has('build/about/index.html'));
     }
 
 }

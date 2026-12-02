@@ -5,6 +5,7 @@ use League\Flysystem\Filesystem;
 use WackyStudio\Flatblog\Contracts\BuilderContract;
 use WackyStudio\Flatblog\Entities\RawEntity;
 use WackyStudio\Flatblog\Filesystem\Listing;
+use WackyStudio\Flatblog\Output\SourceFile;
 
 class ImageFolderBuilder implements BuilderContract
 {
@@ -34,24 +35,31 @@ class ImageFolderBuilder implements BuilderContract
     }
 
     /**
-     * @inheritdoc
+     * Images from every entity's images/ folder, flattened into build/images/.
+     * When two images share a basename, the first in listing order wins.
+     *
+     * @return array<string, SourceFile> Path in build/ => source file
      */
     public function build()
     {
-        $images = collect($this->rawEntities)->flatMap(function (RawEntity $rawEntity) {
+        $images = [];
+
+        collect($this->rawEntities)->flatMap(function (RawEntity $rawEntity) {
             return collect(Listing::contents($this->fileSystem, $rawEntity->getPath().'/images'));
         })->filter(function($file){
             return $file['type'] !== 'dir';
         })->filter(function($file){
             return collect($this->imagesFileTypes)->contains($file['extension']);
-        })->each(function ($image) {
+        })->each(function ($image) use (&$images) {
 
-            $destination = "build/images/{$image['basename']}";
+            $destination = "images/{$image['basename']}";
 
-            if(!$this->fileSystem->has($destination))
+            if(!isset($images[$destination]))
             {
-                $this->fileSystem->copy($image['path'], $destination);
+                $images[$destination] = new SourceFile($image['path']);
             }
         });
+
+        return $images;
     }
 }

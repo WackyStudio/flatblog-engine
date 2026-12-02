@@ -30,6 +30,14 @@ class PostMakerTest extends TestCase
             "image: 'Give a path to your post image here, like images/image.jpg'",
             "content: 'file:content.md'",
             "date: '{$expectedDate}'",
+            "thumbnail: 'Give a path to your thumbnail here, like images/thumbnail.jpg'",
+            "alt: 'Describe the post image here...'",
+            'featured_post: false',
+            "seo_title: 'Test Post'",
+            "seo_description: 'Create your SEO description here...'",
+            "seo_keywords: 'Add comma separated keywords here...'",
+            "fb_url: 'Give the URL to share on Facebook here...'",
+            "header_image: 'Give a path to your header image here, like images/header.jpg'",
             ''
         ]);
 
@@ -53,6 +61,14 @@ class PostMakerTest extends TestCase
             "image: 'Give a path to your post image here, like images/image.jpg'",
             "content: 'file:content.md'",
             "date: '{$expectedDate}'",
+            "thumbnail: 'Give a path to your thumbnail here, like images/thumbnail.jpg'",
+            "alt: 'Describe the post image here...'",
+            'featured_post: false',
+            "seo_title: 'Test Post'",
+            "seo_description: 'Create your SEO description here...'",
+            "seo_keywords: 'Add comma separated keywords here...'",
+            "fb_url: 'Give the URL to share on Facebook here...'",
+            "header_image: 'Give a path to your header image here, like images/header.jpg'",
             ''
         ]);
 
@@ -87,4 +103,25 @@ class PostMakerTest extends TestCase
     }
 
 
+
+    #[Test]
+    public function a_new_post_has_every_required_key_and_builds_as_it_is()
+    {
+        $fileSystem = $this->createVirtualFilesystemForPosts();
+        $this->app->getContainer()[\League\Flysystem\Filesystem::class] = function () use ($fileSystem) {
+            return $fileSystem;
+        };
+
+        (new PostMaker($fileSystem))->makeNewPostNamed('Brand New', 'Fresh Category');
+
+        $raw = collect($this->app->getContainer()[\WackyStudio\Flatblog\Factories\RawEntityFactory::class]->getEntitiesForDirectory('posts'))
+            ->first(function ($entity) {
+                return $entity->getPath() === 'posts/fresh-category/brand-new';
+            });
+        $post = $this->app->getContainer()[\WackyStudio\Flatblog\Factories\PostEntityFactory::class]->make($raw);
+
+        $this->assertSame('Brand New', $post->title);
+        $this->assertSame('blog/fresh-category/brand-new', $post->destination());
+        $this->assertSame('Post Contents', trim(strip_tags($post->content)));
+    }
 }

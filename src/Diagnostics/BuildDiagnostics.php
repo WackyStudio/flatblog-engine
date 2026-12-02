@@ -101,6 +101,16 @@ class BuildDiagnostics
         return array_values($this->entries);
     }
 
+    /**
+     * @return array[] The entries raised from site files (templates, content), see entries().
+     */
+    public function siteEntries(): array
+    {
+        return array_values(array_filter($this->entries, function ($entry) {
+            return $entry['site'];
+        }));
+    }
+
     public function isClean(): bool
     {
         return $this->entries === [];
