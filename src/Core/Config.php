@@ -8,8 +8,6 @@ use WackyStudio\Flatblog\Exceptions\NoValueMatchedGivenConfigKeysException;
 
 class Config
 {
-    static private $instance = null;
-
     /**
      * @var Filesystem
      */
@@ -19,16 +17,6 @@ class Config
      * @var Collection
      */
     private $config;
-
-    public static function getInstance(Filesystem $fileSystem)
-    {
-        if(self::$instance === null)
-        {
-            self::$instance = new self($fileSystem);
-        }
-
-        return self::$instance;
-    }
 
     public function __construct(Filesystem $filesystem)
     {
