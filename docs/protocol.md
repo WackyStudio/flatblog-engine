@@ -89,9 +89,9 @@ These come from the hash-compared writer (Wave 6). They are sent **only when bui
 |---|---|
 | `FileWritten` | build/ did not hold this content, so the file was created or overwritten |
 | `FileUnchanged` | build/ already held exactly this content, so the file was left alone and keeps its mtime |
-| `FileDeleted` | the previous build wrote this file and this build no longer produces it |
+| `FileDeleted` | the previous build wrote this file and this build no longer produces it; with `--clean`, also a leftover removed by the old extension rule |
 
-Each of them has one field: `path` (build-relative). For a dev-server reload, `FileWritten` and `FileDeleted` are the signal, because an unchanged page needs no reload. Files the engine doesn't own, such as Vite or Mix output, never appear.
+Each of them has one field: `path` (build-relative). For a dev-server reload, `FileWritten` and `FileDeleted` are the signal, because an unchanged page needs no reload. Files the engine doesn't own, such as Vite or Mix output, never appear (except as `--clean` leftovers, which `--clean` exists to remove).
 
 ### `BuildFinished`
 

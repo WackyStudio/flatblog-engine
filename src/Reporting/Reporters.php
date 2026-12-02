@@ -47,6 +47,8 @@ class Reporters
 
     /**
      * The progress counter goes where Symfony's ProgressBar draws it: stderr for the console.
+     * It needs a terminal that can redraw a line (a decorated output); otherwise every
+     * redraw would print a new line.
      */
     private function isTerminal(OutputInterface $output): bool
     {
@@ -54,6 +56,6 @@ class Reporters
             $output = $output->getErrorOutput();
         }
 
-        return $output instanceof StreamOutput && stream_isatty($output->getStream());
+        return $output instanceof StreamOutput && $output->isDecorated() && stream_isatty($output->getStream());
     }
 }

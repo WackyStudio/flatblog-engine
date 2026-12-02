@@ -106,8 +106,10 @@ class JsonStreamProcessTest extends PHPUnit\Framework\TestCase
         $this->assertContains('FileWritten', $names);
         $this->assertContains('PageRendered', $names);
 
-        [$exitCode, $display] = $this->flatblog($humanSite, []);
+        [$exitCode, $display, $stderr] = $this->flatblog($humanSite, []);
         $this->assertSame(0, $exitCode);
+        // Not a terminal: no progress counter on stderr.
+        $this->assertSame('', $stderr);
         $this->assertStringStartsWith("Building...\nBuild finished · ", $display);
 
         $this->assertSame($this->hashes($humanSite . '/build'), $this->hashes($jsonSite . '/build'));
