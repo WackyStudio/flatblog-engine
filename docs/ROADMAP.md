@@ -19,7 +19,7 @@ The rules every wave must follow are in [CLAUDE.md](../CLAUDE.md).
 ## Open decisions (Thomas)
 
 - **Netlify extensions.** Sites build on Netlify, which offers PHP 7.4–8.5 through the `PHP_VERSION` env var. Thomas confirmed this; Netlify's public docs (Oct 2026) list only up to 8.3. Before the rollout, capture `php -v && php -m` from a Netlify build log. Until then, the engine requires no extension beyond what PHP itself bundles. `intl` has been missing there before, which is why `cocur/slugify` replaced the intl-based slugger in 0.0.6.
-- **Expected CommonMark diff.** This is decided after Wave 5 shows the actual diff.
+- **Expected CommonMark diff.** Decided: CommonMark becomes the default from the next major release (Wave 5b). Every corpus site renders identical or equivalent after HTML normalization.
 - **Image URL scheme.** Nested paths would avoid collisions, but they change URLs, so the change has to be opt-in.
 
 ## Golden master
@@ -51,7 +51,7 @@ Everything lives **outside the repo** in `~/flatblog-golden/`. The repo is publi
 - `BuildFileWriter::removeBuildFiles` deletes in place, so a failed build leaves a broken `build/`. Stale assets with kept extensions are never removed.
 - `PostMaker` writes only 5 of the 12 required keys, so a new post won't build.
 - `PostEntityFactory.php:81` does not slugify category links. A post in `æbler og øl` links to `/blog/æbler og øl`, but the category page is written to `/blog/aebler-og-oel`, so the link is dead. Found in Wave 0.
-- `MarkdownContentParser` (ParsedownExtra) HTML-escapes footnote bodies (`&lt;p&gt;…`). Wave 5 should fix this. Found in Wave 0.
+- `MarkdownContentParser` (ParsedownExtra) HTML-escapes footnote bodies (`&lt;p&gt;…`). Fixed by CommonMark (Wave 5, default from Wave 5b); `markdown: parsedown` keeps it. Found in Wave 0.
 
 ## Waves
 
@@ -61,7 +61,7 @@ Each wave has a type:
 
 Each wave is one branch off `modernize`, in its own worktree session. Thomas merges.
 
-**Execution order** (wave numbers are names, not order): 0 → 1 → 2 → 6 → 3 → 4 → 4b → 4c → 5 → 7 → 8 (conditional) → 9 → 10 (optional).
+**Execution order** (wave numbers are names, not order): 0 → 1 → 2 → 6 → 3 → 5 → 4 → 5b → 4b → 4c → 7 → 9 (agent-ready, last before release) → release. Wave 8 is dropped and Wave 10 is deferred; see their entries.
 
 **Goal behind 4b and 4c:** a change seen by Vite's file watcher rebuilds exactly what it affects. Only the HTML files and images that actually change are written. That gives a fast edit loop without giving up correctness.
 
@@ -239,6 +239,16 @@ Each wave is one branch off `modernize`, in its own worktree session. Thomas mer
 - **Outcome:** CommonMark is opt-in per site (`markdown: commonmark` in `config.yml`); ParsedownExtra stays the default. The default flips only in a later major release, once every site has been checked during rollout.
 - **Done when:** the declared diff has been reviewed by Thomas.
 
+### Wave 5b: CommonMark as the default (B, next major release)
+
+- **What:** `league/commonmark` with `ParsedownCompatExtension` is the default Markdown parser. No `markdown:` key (or no `config.yml`) means CommonMark.
+- **Escape hatch:** `markdown: parsedown` in `config.yml` keeps ParsedownExtra 0.7, byte-identical to the previous default (checked with a plain `compare` on both corpora). It stays supported, together with its Composer pin.
+- **Compat extension** reproduces Parsedown where sites depend on it: bare `http(s)://` linking, merged adjacent quotes, entities as written, `~~` only, emphasis Parsedown accepted without flanking rules (`** text**`), code blocks without the trailing newline (blank-line runs collapse to one), link destinations as written (not percent-encoded), and an HTML block right after a list or quote staying inside it. `ParsedownCompatTest` checks each against the real ParsedownExtra.
+- **Not supported (Markdown Extra):** abbreviations (`*[HTML]: …`) and `markdown="1"` on HTML blocks. No corpus site uses them; a site that does sets `markdown: parsedown`. Footnote bodies render as HTML instead of escaped text (the known bug, fixed).
+- **Golden:** the 12 corpus sites (main + extra) are identical or equivalent after `compare --html-normalize` against the Parsedown references. The fixture differs only by footnotes, abbreviations and `markdown="1"`. `reference-wave6` no longer matches the default output, so the next reference is built after this merges.
+- **Invariant 2** (default reproduces old output) has an explicit exception for this switch, see `CLAUDE.md`.
+
+
 ### Wave 6: Safe builds and correct paths (B), runs right after Wave 2
 
 This wave fixes a problem sites hit today (Mix/Vite output deleted, workarounds in build scripts), so it is pulled forward to run directly after Wave 2. It needs Flysystem 3 from Wave 2.
@@ -276,37 +286,69 @@ This wave fixes a problem sites hit today (Mix/Vite output deleted, workarounds 
 - **Gate:** the Wave 0 measurements.
 - **Done when:** existing sites have an empty diff with the defaults.
 
-### Wave 8: Parallel builds (R, conditional)
+### Wave 8: Parallel builds (dropped)
 
-- **What:**
-  - Add a `TaskRunner` interface. `SequentialRunner` is the default, and `AmpRunner` (amphp/parallel) is used when it is available.
-  - Workers report back through events from Wave 3.
-- **Gate:** only start this wave if the measurements show it pays on real sites.
-- **Done when:** the golden diff is empty with both runners and the speedup is reported.
+**Decision after Wave 4:** builds take 0.1–1.4 s on all 12 sites. In watch mode (Wave 4b), only changed files are written. A worker pool's startup cost would be about as large as the whole build, so this wave is dropped. Reopen it only if a future site is an order of magnitude bigger. The amphp spike and the `TaskRunner` idea stay documented here for that case.
 
-### Wave 9: Documentation (after the upgrade)
+### Wave 9: Agent-ready (last wave before release)
 
-Write the docs against the finished engine, so they describe what is actually there.
+**Goal:** the engine, and every site built with it, is easy to work with from any coding agent: Claude Code, Claude Desktop, Codex CLI and Codex Desktop, Cursor, and others. Write this against the finished engine, so it describes what is actually there.
 
-- **Site format reference:**
-  - `config.yml`
-  - `settings.yml` for pages and posts, with every key and its default
-  - `file:`, `dir:` and `@import(...)`
-  - template variables for each template
-  - the output URL rules
-  - known quirks
-- **Agent guide:** how to build and adjust a site. This could also ship as a skill in the private `flatblog-package` scaffold, so site projects get it automatically.
-- **Done when:** every documented rule is covered by the fixture site or a test.
+- **Docs as small Markdown files.** Each file covers one topic, is at most about 150 lines (roughly 2k tokens), and puts its rules first, then examples, then gotchas. `docs/README.md` is a one-screen index that says which file answers which question, so an agent reads only what it needs and context windows stay small.
+  - `config-yml.md`
+  - `settings-yml.md`: pages and posts, every key, its default, and whether it is required
+  - `references.md`: `file:`, `dir:` and `@import(...)`
+  - `templates.md`: the Blade 5.2 subset, plus the variables each template receives
+  - `urls.md`: output paths, slugs, categories and pagination
+  - `images-and-media.md`
+  - `markdown.md`: CommonMark, the compat behaviour, the `markdown: parsedown` escape hatch, and unsupported Markdown Extra features
+  - `vite.md`
+  - `cli.md`
+  - `diagnostics.md`
+  - `protocol.md` (exists)
+  - `upgrading.md`
+  - `troubleshooting.md`
+- **One source of agent instructions.**
+  - `AGENTS.md` is the cross-tool standard, read natively by Codex and many others. It becomes the single file for engine-development rules: today's invariants and agent rules.
+  - `CLAUDE.md` shrinks to an import of `AGENTS.md` plus Claude-only notes, so the two can't drift.
+- **A site-side agent kit.** `flatblog agents:init` writes the following into a site, and never overwrites an existing file unless given `--force`:
+  - an `AGENTS.md`: this site's folders, commands and conventions, linking to the engine docs under `vendor/wackystudio/flatblog-engine/docs/`
+  - a `CLAUDE.md` that imports it
+  - a Claude Code skill, `.claude/skills/flatblog/SKILL.md`
+- **A machine-friendly CLI.** Each command has `--json` output:
+  - `flatblog check`: a full validation without writing, giving structured diagnostics with `file:line` and a fix hint
+  - `flatblog list`: pages, posts and categories, each as source → URL → output file
+  - `flatblog explain <path>`: which outputs a source file affects
+  - `flatblog schema`: JSON Schema for `config.yml` and `settings.yml`, for editors and agents
+  - `create:page` and `create:post`: produce complete, valid files
+  - `delete <path|glob>`: removes pages or posts; `add:images <entry> <files…>`: copies images into an entry's `images/` and references them
+- **Safety lives in the CLI, so every agent gets it.**
+  - Every path is confined to the site root.
+  - Destructive or bulk commands (`delete`, multi-entry changes) print a dry-run summary by default and act only with `--yes`.
+  - Each mutating command ends with `check` and prints `git status` when the site is a git repo, so every change can be reviewed and undone.
+- **No MCP server.** An agent with a shell (Claude Code, also in Claude Desktop's Code tab, and Codex CLI or Desktop) reads the skill and docs and runs the CLI. That covers "create a page", "remove all posts" and "pull every image into this page". Revisit `flatblog mcp` (on `mcp/sdk`, a thin layer over the same commands) only if someone needs this from a chat client without a shell.
+- **Done when:**
+  - Every documented rule is covered by the fixture site or a test.
+  - No doc file exceeds its size budget.
+  - A scripted scenario works: in a fresh copy of the scaffold, run `agents:init`, then `create:post` and `create:page`, then `check --json`, and the result has no diagnostics.
+  - The scenario continues with `add:images`, then `delete` on all posts (dry run, then `--yes`), and still builds cleanly.
 
-### Wave 10: Blaze (optional, later)
+### Wave 10: Blaze (deferred)
 
-Since Wave 2, `LegacyBladeDirectives` keeps `<x-…>` tags as plain text. Blaze would first need a per-site opt-in to modern Blade.
+Since Wave 2, `LegacyBladeDirectives` keeps `<x-…>` tags as plain text, and no site uses components. Blaze would first need a per-site opt-in to modern Blade.
 
-Only if templates move to anonymous components.
+### Release and migration
 
-### Rollout
-
-Upgrade the sites one at a time to the new release. Switch the scaffold (`flatblog-scaffold`, and `flatblog-package` if that is the current one) and Vite sites to `vite-plugin-flatblog` and `@vite`. This happens after Waves 0–6. Each site uses its own snapshot as its baseline. Sites pinned at 0.0.1 or 0.1.1 each get their own baseline first.
+Thomas cuts the release; the orchestrator prepares it but doesn't do it.
+- `docs/upgrading.md` covers:
+  - Netlify `PHP_VERSION=8.5`
+  - `composer require`
+  - removing the `cp sitemap.xml/robots.txt` workarounds
+  - the PHP warnings that now appear in the build summary instead of in pages
+  - the `markdown: parsedown` escape hatch
+  - the optional Vite plugin
+- **Sites are not rolled out one by one.** Each site migrates when it next needs work. All 12 known sites already build on the new engine (golden corpus).
+- Never set Netlify's `PHP_VERSION` to 8.x on a site that still runs the old engine, because warnings would print into its pages.
 
 ## Parallel-safety
 
@@ -315,7 +357,7 @@ These files are touched by most waves: `src/dependencies.php`, `src/Builders/*`.
 | Pair | Parallel? |
 |---|---|
 | Waves 0 + 1 | Yes |
-| Wave 9 (docs) | After Wave 8; can run alongside the rollout |
+| Wave 9 (agent-ready) | Last; after 4c and 7 |
 | Wave 2 | No, runs alone |
 | Waves 3 + 5 | Possible, if Wave 5 touches only the parser class and one wiring line. Otherwise sequential. |
 | Waves 4, 4b, 4c, 6 and 7 | Sequential with each other |

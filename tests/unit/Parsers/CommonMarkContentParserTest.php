@@ -41,7 +41,7 @@ class CommonMarkContentParserTest extends TestCase
             'hard break with two spaces' => ["a  \nb", "<p>a<br />\nb</p>"],
             'soft break stays a newline' => ["a\nb", "<p>a\nb</p>"],
             'blockquote' => ['> quote', "<blockquote>\n<p>quote</p>\n</blockquote>"],
-            'fenced code' => ["```php\n<?php echo 1;\n```", "<pre><code class=\"language-php\">&lt;?php echo 1;\n</code></pre>"],
+            'fenced code' => ["```php\n<?php echo 1;\n```", "<pre><code class=\"language-php\">&lt;?php echo 1;</code></pre>"],
             'strikethrough' => ['~~gone~~', '<p><del>gone</del></p>'],
             'single tildes stay text' => ['ca ~5 or ~10 min, a~b~c', '<p>ca ~5 or ~10 min, a~b~c</p>'],
             'heading attributes' => ['## Contact {#contact .lead}', '<h2 class="lead" id="contact">Contact</h2>'],
@@ -147,19 +147,19 @@ class CommonMarkContentParserTest extends TestCase
     }
 
     #[Test]
-    public function parsedown_stays_the_default_markdown_parser()
+    public function commonmark_is_the_default_markdown_parser()
     {
         $this->useConfig('site-domain: http://flatblog.dev');
 
-        $this->assertInstanceOf(MarkdownContentParser::class, $this->app->getContainer()->get('markdownParser'));
+        $this->assertInstanceOf(CommonMarkContentParser::class, $this->app->getContainer()->get('markdownParser'));
     }
 
     #[Test]
-    public function parsedown_is_used_when_there_is_no_config_file()
+    public function commonmark_is_used_when_there_is_no_config_file()
     {
         $this->useConfig(null);
 
-        $this->assertInstanceOf(MarkdownContentParser::class, $this->app->getContainer()->get('markdownParser'));
+        $this->assertInstanceOf(CommonMarkContentParser::class, $this->app->getContainer()->get('markdownParser'));
     }
 
     #[Test]

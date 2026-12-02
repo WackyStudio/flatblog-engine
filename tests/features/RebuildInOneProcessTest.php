@@ -36,6 +36,10 @@ class RebuildInOneProcessTest extends PHPUnit\Framework\TestCase
         $this->site = sys_get_temp_dir() . '/flatblog-rebuild-' . bin2hex(random_bytes(4));
         $this->copy(__DIR__ . '/../fixtures/site', $this->site);
         mkdir($this->site . '/temp');
+
+        // ParsedownExtra raises a warning on the fixture, which proves that
+        // diagnostics don't leak between builds. CommonMark (the default) raises none.
+        file_put_contents($this->site . '/config.yml', "\nmarkdown: parsedown\n", FILE_APPEND);
     }
 
     protected function tearDown(): void

@@ -22,10 +22,11 @@ HERD="$HOME/Library/Application Support/Herd/bin"   # php74 php80 … php86, com
 These hold after every commit. Each one can be checked.
 
 1. **Output is frozen.**
-   - Refactor waves must produce an empty golden-master diff against the **latest reference** in `~/flatblog-golden/` (see the roadmap's Golden master section). That is currently `reference-wave6`.
+   - Refactor waves must produce an empty golden-master diff against the **latest reference** in `~/flatblog-golden/` (see the roadmap's Golden master section). That is currently `reference-wave5b` (12 sites + fixture).
    - Behaviour waves declare their expected diff in the PR, and Thomas approves it.
    - Baselines are never regenerated or edited.
 2. **The site format is frozen.** That covers `config.yml` and `settings.yml` keys, the `file:`, `dir:` and `@import(...)` syntax, the folder layout and the output URLs. New behaviour must be opt-in, and its default must reproduce the old output.
+   - One approved exception: from the next major release (Wave 5b), CommonMark is the default Markdown parser. Its output is equivalent after HTML normalization, not byte-identical; `markdown: parsedown` in `config.yml` reproduces the old output exactly.
 3. **Pure PHP, no Laravel framework.**
    - Not allowed: `app()`, `config()`, facades, service providers, Testbench.
    - Allowed only as plain libraries: `illuminate/collections`, and `illuminate/view` through `duncan3dc/blade`.
