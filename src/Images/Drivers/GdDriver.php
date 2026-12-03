@@ -44,6 +44,7 @@ class GdDriver implements ImageDriver
     public function encode(string $blob, int $orientation, array $variants, int $quality): array
     {
         return ImageProcessingFailed::guard(function () use ($blob, $orientation, $variants, $quality) {
+            $this->ensureMemoryFor($blob);
             $image = imagecreatefromstring($blob);
 
             if ($image === false) {
@@ -78,6 +79,47 @@ class GdDriver implements ImageDriver
 
             return $encoded;
         });
+    }
+
+    /**
+     * GD allocates pixels inside PHP's memory_limit, and running out is a
+     * fatal error no build can recover from. Refuse an image that cannot fit:
+     * 4 bytes a pixel, twice (a turned or resized copy beside the original).
+     */
+    private function ensureMemoryFor(string $blob)
+    {
+        $limit = $this->bytes((string) ini_get('memory_limit'));
+        $size = getimagesizefromstring($blob);
+
+        if ($limit <= 0 || !is_array($size)) {
+            return;
+        }
+
+        $needed = $size[0] * $size[1] * 4 * 2 + strlen($blob);
+
+        if (memory_get_usage() + $needed > $limit) {
+            throw new ImageProcessingFailed(sprintf('%dx%d is too large for memory_limit %s with GD (Imagick is not bound by it)', $size[0], $size[1], ini_get('memory_limit')));
+        }
+    }
+
+    /**
+     * php.ini shorthand (128M, 1G) in bytes; 0 or less is no limit.
+     */
+    private function bytes(string $value): int
+    {
+        $value = trim($value);
+        $number = (int) $value;
+
+        switch (strtolower(substr($value, -1))) {
+            case 'g':
+                return $number * 1024 * 1024 * 1024;
+            case 'm':
+                return $number * 1024 * 1024;
+            case 'k':
+                return $number * 1024;
+        }
+
+        return $number;
     }
 
     /**

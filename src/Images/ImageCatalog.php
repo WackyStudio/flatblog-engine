@@ -274,8 +274,8 @@ class ImageCatalog
                 return $this->made[$destination] = ['variants' => [], 'width' => null];
             }
 
-            foreach ($encoded as $index => $contents) {
-                $this->cache->put($variants[$index]['cachePath'], $contents);
+            foreach (array_keys($missing) as $index) {
+                $this->cache->put($variants[$index]['cachePath'], $encoded[$index]);
                 $variants[$index]['processed'] = true;
             }
         }
