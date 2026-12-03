@@ -22,6 +22,12 @@ class BuildDiagnostics
     private $compiledViewPath;
 
     /**
+     * @var string|null The engine's own folder (the one that holds src/), so its
+     *                  files are reported relative to it when it lives outside the site.
+     */
+    private $engineRoot;
+
+    /**
      * @var string[] Pages or entities being built, innermost last.
      */
     private $building = [];
@@ -36,10 +42,11 @@ class BuildDiagnostics
      */
     private $sourceTemplates = [];
 
-    public function __construct(string $siteRoot, string $compiledViewPath)
+    public function __construct(string $siteRoot, string $compiledViewPath, ?string $engineRoot = null)
     {
         $this->siteRoot = rtrim($siteRoot, '/');
         $this->compiledViewPath = rtrim($compiledViewPath, '/');
+        $this->engineRoot = $engineRoot === null ? null : rtrim($engineRoot, '/');
     }
 
     /**
@@ -182,8 +189,22 @@ class BuildDiagnostics
             && strpos($file, $this->siteRoot . '/vendor/') !== 0;
     }
 
+    /**
+     * Site-relative inside the site. Engine code outside the site (a checkout or
+     * path repository) is relative to the engine's folder, as it would be under
+     * vendor/ in an installed site: `src/X.php`, `vendor/erusev/…`. Anything
+     * else stays as PHP gave it.
+     */
     private function relative(string $file): string
     {
-        return strpos($file, $this->siteRoot . '/') === 0 ? substr($file, strlen($this->siteRoot) + 1) : $file;
+        if (strpos($file, $this->siteRoot . '/') === 0) {
+            return substr($file, strlen($this->siteRoot) + 1);
+        }
+
+        if ($this->engineRoot !== null && strpos($file, $this->engineRoot . '/') === 0) {
+            return substr($file, strlen($this->engineRoot) + 1);
+        }
+
+        return $file;
     }
 }

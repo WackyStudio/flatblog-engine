@@ -65,7 +65,8 @@ return function (Container $container) {
 
     // Shared: one collector for the whole build.
     $container[BuildDiagnostics::class] = function ($container) {
-        return new BuildDiagnostics($container['CWD'], $container['CWD'] . '/temp');
+        // The engine root is the folder that holds src/; its files are reported relative to it.
+        return new BuildDiagnostics($container['CWD'], $container['CWD'] . '/temp', dirname(__DIR__));
     };
 
     // Shared: building the CommonMark environment is far more expensive than
