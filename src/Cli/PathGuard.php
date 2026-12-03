@@ -10,8 +10,9 @@ namespace WackyStudio\Flatblog\Cli;
  *
  * Flysystem already refuses `..` that climbs out of its root, but it follows
  * symlinks, so the real path of the deepest existing part is checked here with
- * PHP's realpath(). This is the one place the CLI reads the local filesystem
- * outside Flysystem (an invariant-6 exception named in the Wave 9 brief).
+ * PHP's realpath(), file_exists() and is_link(). This is an exception to
+ * invariant 6 (all file I/O through Flysystem), proposed in Wave 9: it only
+ * inspects paths, it never reads or writes contents.
  */
 class PathGuard
 {

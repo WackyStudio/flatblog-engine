@@ -67,7 +67,7 @@ class CliScenarioProcessTest extends PHPUnit\Framework\TestCase
         $this->assertSame([0, true, []], [$exit, $page['ok'], $page['check']['diagnostics']]);
 
         $image = __DIR__ . '/../temp/cli/scenario-hero.png';
-        imagepng(imagecreatetruecolor(12, 8), $image);
+        file_put_contents($image, base64_decode(CliCommandsTest::PNG));
         [$exit, $images] = $this->json($site, ['add:images', 'posts/News/agent-post', realpath($image)]);
         $this->assertSame([0, true, '/images/scenario-hero.png', []], [$exit, $images['ok'], $images['images'][0]['url'], $images['check']['diagnostics']]);
 

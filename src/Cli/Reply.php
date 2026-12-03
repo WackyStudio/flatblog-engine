@@ -43,7 +43,10 @@ final class Reply
                 throw $exception;
             }
 
-            return $this->fail(new CliError('exception', get_class($exception) . ': ' . $exception->getMessage(), 'Run flatblog check for details.'));
+            // Paths in JSON are site-relative; the site root is where flatblog runs.
+            $message = str_replace(rtrim((string) getcwd(), '/') . '/', '', $exception->getMessage());
+
+            return $this->fail(new CliError('exception', get_class($exception) . ': ' . $message, 'Run flatblog check for details.'));
         }
     }
 

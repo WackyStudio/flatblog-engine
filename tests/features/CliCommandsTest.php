@@ -15,6 +15,8 @@ use WackyStudio\Flatblog\Tests\Doubles\SiteCopy;
  */
 class CliCommandsTest extends PHPUnit\Framework\TestCase
 {
+    const PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==';
+
     private $cwd;
     private $errorReporting;
     /** @var FakeProcessRunner */
@@ -409,6 +411,12 @@ class CliCommandsTest extends PHPUnit\Framework\TestCase
         [$exit, $outside] = $this->json($site, ['command' => 'add:images', 'entry' => '../add-images', 'files' => [$images['launch.png']]]);
         $this->assertSame([1, 'unsafe-path'], [$exit, $outside['error']['code']]);
 
+        $outsideSite = SiteCopy::make('add-images-outside');
+        symlink($outsideSite . '/posts', "{$site}/linked");
+        [$exit, $linked] = $this->json($site, ['command' => 'add:images', 'entry' => 'linked/News/launch-day', 'files' => [$images['launch.png']]]);
+        $this->assertSame([1, 'unsafe-path'], [$exit, $linked['error']['code']]);
+        unlink("{$site}/linked");
+
         [$exit, $notEntry] = $this->json($site, ['command' => 'add:images', 'entry' => 'media', 'files' => [$images['launch.png']]]);
         $this->assertSame([1, 'not-an-entry'], [$exit, $notEntry['error']['code']]);
 
@@ -437,8 +445,8 @@ class CliCommandsTest extends PHPUnit\Framework\TestCase
         foreach ($files as $name => $kind) {
             $path = realpath($folder) . '/' . $name;
             if ($kind === 'png') {
-                $image = imagecreatetruecolor(4 + strlen($name), 3);
-                imagepng($image, $path);
+                // A 1×1 PNG (no GD needed); the bytes after IEND make each file different.
+                file_put_contents($path, base64_decode(self::PNG) . $name);
             } else {
                 file_put_contents($path, "API_KEY=not-an-image\n");
             }
