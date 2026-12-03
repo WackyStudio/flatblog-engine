@@ -70,7 +70,7 @@ final class SiteSchema
                 'pages' => [
                     'type' => 'object',
                     'properties' => [
-                        'frontpage' => ['type' => 'string', 'description' => 'The page folder under pages/ (lowercase) that becomes / (build/index.html), e.g. home.'],
+                        'frontpage' => ['type' => 'string', 'description' => 'The page folder under pages/ that becomes / (build/index.html), e.g. home. Compared ignoring ASCII case.'],
                     ],
                 ],
                 'images' => [

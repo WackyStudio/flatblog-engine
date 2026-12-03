@@ -35,7 +35,7 @@ Find the message or the symptom, then the cause. A failed build never changes `b
 |---|---|---|
 | `/blog/` lists every post on one page | No `posts.paginate-lists-at`, or not a whole number of 1 or more | Set it, e.g. `10` |
 | Posts at `/news/x/` but lists at `/posts/` | No `posts.prefix` | Set it |
-| The front page is missing | `pages.frontpage` doesn't match the lowercase page path | `frontpage: home` |
+| The front page is missing | `pages.frontpage` doesn't match a page path (only ASCII case is ignored) | `frontpage: home` |
 | A page's URL has spaces or capitals | Page folders are only lowercased (ASCII) | Rename the folder |
 | An image is missing in `build/images/` | `.JPG`/`.jpeg`/`.avif` (skipped by default) or a name clash | Rename, or opt into `images:` ([images-and-media.md](images-and-media.md)) |
 | A post shows another post's image | Two entries have an image with the same name | Unique names, or `images: {nested: true}` |

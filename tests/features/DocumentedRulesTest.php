@@ -491,15 +491,26 @@ class DocumentedRulesTest extends TestCase
     // More of docs/config-yml.md
 
     #[Test]
-    public function a_frontpage_with_capitals_never_matches_because_page_urls_are_lowercase()
+    public function the_frontpage_ignores_ascii_case_but_not_non_ascii_case()
     {
+        foreach (['Home', 'home', 'HOME'] as $frontpage) {
+            $output = $this->stage([
+                'config.yml' => $this->config(['pages' => ['frontpage' => $frontpage]]),
+                'pages' => ['Home' => $this->page('template: dump'), 'about' => $this->page('template: dump')],
+            ]);
+
+            $this->assertTrue($output->has('index.html'), $frontpage);
+            $this->assertFalse($output->has('home/index.html'), $frontpage);
+            $this->assertStringEndsWith("https://example.test/about\nhttps://example.test", str_replace(PHP_EOL, "\n", $output->get('sitemap.txt')), $frontpage);
+        }
+
         $output = $this->stage([
-            'config.yml' => $this->config(['pages' => ['frontpage' => 'Home']]),
-            'pages' => ['Home' => $this->page('template: dump')],
+            'config.yml' => $this->config(['pages' => ['frontpage' => 'Æbler']]),
+            'pages' => ['æbler' => $this->page('template: dump')],
         ]);
 
         $this->assertFalse($output->has('index.html'));
-        $this->assertTrue($output->has('home/index.html'));
+        $this->assertTrue($output->has('æbler/index.html'));
     }
 
     #[Test]

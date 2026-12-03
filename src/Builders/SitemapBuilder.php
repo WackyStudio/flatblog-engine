@@ -48,7 +48,7 @@ class SitemapBuilder implements BuilderContract
     {
         return collect($site->pages())->map(function (PageEntity $pageEntity) {
 
-            if($pageEntity->destination() == $this->config->get('pages.frontpage'))
+            if($pageEntity->isFrontpage($this->config->get('pages.frontpage')))
             {
                 return $this->config->get('site-domain');
             }

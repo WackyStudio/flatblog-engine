@@ -304,6 +304,24 @@ class CliCommandsTest extends PHPUnit\Framework\TestCase
     }
 
     #[Test]
+    public function check_list_and_delete_match_a_frontpage_written_with_capitals_like_the_build()
+    {
+        $site = SiteCopy::make('frontpage-case');
+        file_put_contents("{$site}/config.yml", str_replace('frontpage: home', 'frontpage: Home', file_get_contents("{$site}/config.yml"), $replaced));
+        $this->assertSame(1, $replaced);
+
+        [, $check] = $this->json($site, ['command' => 'check']);
+        $this->assertNotContains('config.unknown-frontpage', array_column($check['diagnostics'], 'code'));
+
+        [, $list] = $this->json($site, ['command' => 'list']);
+        $home = array_values(array_filter($list['pages'], fn ($p) => $p['source'] === 'pages/home'))[0];
+        $this->assertSame(['/', 'build/index.html'], [$home['url'], $home['output']]);
+
+        [, $delete] = $this->json($site, ['command' => 'delete', 'paths' => ['pages/home']]);
+        $this->assertContains('pages/home is the front page (pages.frontpage in config.yml); without it the build has no build/index.html.', $delete['warnings']);
+    }
+
+    #[Test]
     public function delete_is_a_dry_run_without_yes_and_changes_nothing()
     {
         $site = SiteCopy::make('delete-dry');

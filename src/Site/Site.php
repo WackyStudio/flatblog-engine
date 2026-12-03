@@ -152,7 +152,7 @@ class Site
                 $page = $this->pageEntityFactory->make($rawEntity);
 
                 if ($this->events !== null) {
-                    $url = $page->destination() == $this->config->get('pages.frontpage') ? '/' : '/'.$page->destination().'/';
+                    $url = $page->isFrontpage($this->config->get('pages.frontpage')) ? '/' : '/'.$page->destination().'/';
                     $this->events->dispatch(new EntityDiscovered(EntityDiscovered::PAGE, $rawEntity->getPath(), $url));
                 }
 

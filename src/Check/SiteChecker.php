@@ -174,8 +174,8 @@ class SiteChecker
                 }
             }
 
-            if (!in_array($frontpage, $destinations, true)) {
-                $this->add('warning', 'config.unknown-frontpage', "pages.frontpage is \"{$frontpage}\", but no page has that folder, so the build has no front page (build/index.html).", 'config.yml', $this->lineOf($text, ['pages', 'frontpage']), 'Set pages.frontpage to a page folder under pages/, lowercase, e.g. home for pages/home.');
+            if (!in_array(strtolower($frontpage), $destinations, true)) {
+                $this->add('warning', 'config.unknown-frontpage', "pages.frontpage is \"{$frontpage}\", but no page has that folder, so the build has no front page (build/index.html).", 'config.yml', $this->lineOf($text, ['pages', 'frontpage']), 'Set pages.frontpage to a page folder under pages/, e.g. home for pages/home.');
             }
         }
     }

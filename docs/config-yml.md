@@ -22,7 +22,7 @@
 - View names use dots for folders under `resources/views/`: `posts.single` is `resources/views/posts/single.blade.php`.
 - The four post templates are required **even on a site without posts**: the post index and the category list are always built.
 - Any other key is allowed. Templates read every key through `$config->get('dot.path')`, which returns `null` for a missing key. Sites commonly add `site-name` or `posts.disqus.shortname`.
-- `pages.frontpage` is the page's path below `pages/`, written as its URL: lowercase, `/` between folders (`home`, `site/start`).
+- `pages.frontpage` is the page's path below `pages/`, `/` between folders (`home`, `site/start`). ASCII case doesn't matter: `Home` matches `pages/Home` and `pages/home`.
 - YAML is parsed with the symfony/yaml 3.2 rule for repeated keys: the first value wins, unless it is empty (`null`).
 - An unknown `markdown` value stops the build: `config.yml: unknown markdown parser "…"`.
 
@@ -66,7 +66,7 @@ vite:
 - **Missing `posts.paginate-lists-at`:** the post index (`/<prefix>/`) lists every post on one page. A value that is not a whole number of 1 or more does the same and raises a site warning.
 - **Missing `posts.prefix`:** single posts get no prefix (`/news/hello/`), while the index, category pages and category list use `posts/` (`/posts/news/`). The sitemap then lists `https://example.com/` and `https://example.com//categories`. Always set a prefix.
 - **Missing `posts.templates`:** the build fails with one message naming the missing keys, e.g. `config.yml has no posts.templates.all-posts`. `single` and `single-category` are needed once there is a post.
-- **`pages.frontpage` with capitals** (`Home`) never matches, because page URLs are lowercased. No page is built as `/` then, and the page keeps its own URL.
+- **`pages.frontpage` with non-ASCII capitals** (`Æbler` for `pages/æbler`) never matches, because only ASCII letters are lowercased. No page is built as `/` then, and the page keeps its own URL.
 - `skip-sitemap: 'true'` (a quoted string) does not skip the sitemap.
 - `site-domain` with a trailing slash gives `//` in every sitemap URL.
 - Changing `config.yml` while `flatblog watch --stdio` runs restarts the process (see [protocol.md](protocol.md)).
