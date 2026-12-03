@@ -166,7 +166,7 @@ class DocumentedRulesTest extends TestCase
     }
 
     #[Test]
-    public function without_a_prefix_single_posts_have_none_while_lists_use_posts_and_the_sitemap_breaks()
+    public function without_a_prefix_single_posts_have_none_while_lists_and_the_sitemap_use_posts()
     {
         $output = $this->stage([
             'config.yml' => $this->config([], ['posts.prefix']),
@@ -179,6 +179,23 @@ class DocumentedRulesTest extends TestCase
         $this->assertTrue($output->has('posts/news/index.html'));
         $this->assertTrue($output->has('posts/categories/index.html'));
         $this->assertSame('posts/news', $this->json($output, 'news/one/index.html')['categoryLink']);
+        $this->assertSame(
+            ['https://example.test/news/one', 'https://example.test/posts', 'https://example.test/posts/categories', 'https://example.test'],
+            explode(PHP_EOL, $output->get('sitemap.txt'))
+        );
+    }
+
+    #[Test]
+    public function an_empty_prefix_puts_the_lists_at_the_root_and_keeps_its_sitemap_urls()
+    {
+        $output = $this->stage([
+            'config.yml' => $this->config(['posts' => ['prefix' => '']]),
+            'pages' => $this->homePage(),
+            'posts' => ['News' => ['one' => $this->post('One')]],
+        ]);
+
+        $this->assertTrue($output->has('news/one/index.html'));
+        $this->assertTrue($output->has('/categories/index.html'));
         $this->assertSame(
             ['https://example.test/news/one', 'https://example.test/', 'https://example.test//categories', 'https://example.test'],
             explode(PHP_EOL, $output->get('sitemap.txt'))

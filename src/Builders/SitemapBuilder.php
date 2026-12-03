@@ -38,10 +38,14 @@ class SitemapBuilder implements BuilderContract
 
     protected function getSitemapForPosts(Site $site)
     {
+        // The index and category list are where PostsBuilder writes them: under `posts`
+        // when posts.prefix is unset. An empty prefix stays empty, as it does there.
+        $prefix = $this->config->get('posts.prefix') !== null ? $this->config->get('posts.prefix') : 'posts';
+
         return collect($site->posts())->map(function (PostEntity $postEntity) {
             return $this->config->get('site-domain') .'/'. $postEntity->destination();
-        })->push($this->config->get('site-domain') . '/' . $this->config->get('posts.prefix'))
-          ->push($this->config->get('site-domain') . '/' . $this->config->get('posts.prefix').'/categories');
+        })->push($this->config->get('site-domain') . '/' . $prefix)
+          ->push($this->config->get('site-domain') . '/' . $prefix.'/categories');
     }
 
     protected function getSitemapForPages(Site $site)
