@@ -227,11 +227,11 @@ class SiteChecker
             $this->references->handleDirectoryReferences($resolved, $entry['path']);
         } catch (FileReferencedInSettingsNotFoundException $e) {
             $reference = preg_match('/^Could not find (.*) file referenced in settings/s', $e->getMessage(), $match) ? $match[1] : '';
-            [$file, $line] = $this->locate($entry, "file:{$reference}");
+            [$file, $line] = $this->locateReference($entry, 'file:', $reference);
             $this->add('error', 'settings.missing-file', "file:{$reference} names a file that doesn't exist in {$entry['path']}.", $file, $line, "Create {$entry['path']}/{$reference}, or fix the reference (it is relative to the entry folder).");
         } catch (DirectoryReferenceInSettingsNotFoundException $e) {
             $reference = preg_match('/^Could not find (.*) directory referenced in settings/s', $e->getMessage(), $match) ? $match[1] : '';
-            [$file, $line] = $this->locate($entry, "dir:{$reference}");
+            [$file, $line] = $this->locateReference($entry, 'dir:', $reference);
             $this->add('error', 'settings.missing-dir', "dir:{$reference} names a folder that doesn't exist or has no files.", $file, $line, "Create {$entry['path']}/{$reference} with at least one file, or remove the reference.");
         }
 
@@ -394,6 +394,16 @@ class SiteChecker
         }
 
         return [$entry['settings'], null];
+    }
+
+    /**
+     * The line of a `file:`/`dir:` reference, written with or without a space after the colon.
+     */
+    private function locateReference(array $entry, string $kind, string $reference): array
+    {
+        [$file, $line] = $this->locate($entry, $kind . $reference);
+
+        return $line !== null ? [$file, $line] : $this->locate($entry, "{$kind} {$reference}");
     }
 
     private function lineOf(string $text, array $path): ?int

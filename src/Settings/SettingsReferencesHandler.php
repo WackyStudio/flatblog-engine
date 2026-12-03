@@ -44,7 +44,8 @@ class SettingsReferencesHandler
 
             if(!is_array($setting) && !is_object($setting) && str_contains($setting, 'file:'))
             {
-                $fileBasename = explode('file:', $setting)[1];
+                // Spaces around the path are not part of it: `file: x` means `file:x`.
+                $fileBasename = trim(explode('file:', $setting)[1]);
 
                 if ($listing === null) {
                     $listing = collect(Listing::contents($this->filesystem, $settingsFilePath, true));
@@ -88,7 +89,7 @@ class SettingsReferencesHandler
 
             if(!is_array($setting) && !is_object($setting) && str_contains((string) $setting, 'dir:'))
             {
-                $dirBasename = explode('dir:', $setting)[1];
+                $dirBasename = trim(explode('dir:', $setting)[1]);
 
                 $files = collect(Listing::contents($this->filesystem, $settingsFilePath."/{$dirBasename}"))->filter(function($item){
                     return $item['type'] == 'file';

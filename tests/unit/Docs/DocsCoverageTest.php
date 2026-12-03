@@ -73,6 +73,7 @@ class DocsCoverageTest extends PHPUnit\Framework\TestCase
             ['references.md', 'the first one in the combined text wins', "{$rules}::imports_ignore_case_and_the_first_of_two_equal_keys_wins"],
             ['references.md', 'the build stops with the missing path as the message', "{$rules}::an_import_in_a_yaml_comment_still_runs"],
             ['references.md', '**Any text containing `file:` or `dir:` is a reference**', "{$rules}::any_text_containing_file_colon_is_treated_as_a_reference"],
+            ['references.md', 'A quoted `\'file: content.md\'` is the same; the same goes for `dir:`.', 'tests/unit/Settings/SettingsReferencesHandlerTest.php::spaces_around_a_reference_path_are_not_part_of_it'],
             ['references.md', 'Any text containing `file:` or `dir:` is a reference', "{$rules}::any_text_containing_dir_colon_is_treated_as_a_reference"],
             ['references.md', '`@import` runs inside YAML comments too', "{$rules}::an_import_in_a_yaml_comment_still_runs"],
             ['references.md', 'is read as one import of `a.yml) and @import(b.yml`', "{$rules}::two_imports_on_one_line_are_read_as_one"],

@@ -436,6 +436,7 @@ class DocumentedRulesTest extends TestCase
     public function any_text_containing_file_colon_is_treated_as_a_reference()
     {
         $this->expectException(FileReferencedInSettingsNotFoundException::class);
+        $this->expectExceptionMessage('Could not find here file referenced in settings for pages/home');
 
         $this->stage([
             'config.yml' => $this->config(),

@@ -108,7 +108,8 @@ class CliCommandsTest extends PHPUnit\Framework\TestCase
         file_put_contents($post, str_replace(["alt: 'Image for Launch day'\n", "date: '2021-03-01'", '  - first-steps'], ['', 'date: 2021-03-01', '  - no-such-post'], file_get_contents($post)));
         // A page with a template that doesn't exist, one with a missing file: reference, one with broken YAML.
         file_put_contents("{$site}/pages/contact/settings.yml", "template: nope\ntitle: Contact\ncontent: file:contact.md\n");
-        file_put_contents("{$site}/pages/home/settings.yml", "template: frontpage\nheadline: Welcome\ncontent: file:missing.md\n");
+        // The space after `file:` is not part of the path, and check still finds the line.
+        file_put_contents("{$site}/pages/home/settings.yml", "template: frontpage\nheadline: Welcome\ncontent: 'file: missing.md'\n");
         file_put_contents("{$site}/pages/legal/privacy/settings.yml", "template: page\ntitle: [unclosed\n");
 
         [$exit, $answer] = $this->json($site, ['command' => 'check']);
