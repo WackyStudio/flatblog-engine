@@ -13,6 +13,8 @@ class PageMakerTest extends TestCase
         $pageMaker = new PageMaker($fileSystem);
         $expectedSettings = implode(PHP_EOL, [
             "template: 'the name of your template'",
+            "title: 'Test Page'",
+            "content: 'file:content.md'",
             ''
         ]);
 
@@ -29,6 +31,8 @@ class PageMakerTest extends TestCase
         $pageMaker = new PageMaker($fileSystem);
         $expectedSettings = implode(PHP_EOL, [
             "template: 'the name of your template'",
+            "title: 'Test Page'",
+            "content: 'file:content.md'",
             ''
         ]);
 
@@ -45,6 +49,8 @@ class PageMakerTest extends TestCase
         $pageMaker = new PageMaker($fileSystem);
         $expectedSettings = implode(PHP_EOL, [
             "template: test",
+            "title: 'Test Page'",
+            "content: 'file:content.md'",
             ''
         ]);
 
@@ -61,6 +67,8 @@ class PageMakerTest extends TestCase
         $pageMaker = new PageMaker($fileSystem);
         $expectedSettings = implode(PHP_EOL, [
             "template: test",
+            "title: 'Test Page'",
+            "content: 'file:content.md'",
             ''
         ]);
 

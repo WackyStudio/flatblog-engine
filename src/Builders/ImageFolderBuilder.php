@@ -13,7 +13,10 @@ use WackyStudio\Flatblog\Site\Site;
 class ImageFolderBuilder implements BuilderContract
 {
 
-    private $imagesFileTypes = [
+    /**
+     * Copied without `images:` in config.yml, matched case-sensitively.
+     */
+    const EXTENSIONS = [
         'jpg',
         'png',
         'gif',
@@ -21,6 +24,8 @@ class ImageFolderBuilder implements BuilderContract
         'svg',
         'webp',
     ];
+
+    private $imagesFileTypes = self::EXTENSIONS;
 
     /**
      * @var EventDispatcherInterface|null

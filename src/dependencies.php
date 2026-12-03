@@ -58,6 +58,24 @@ use WackyStudio\Flatblog\Vite\ViteMode;
 use WackyStudio\Flatblog\Vite\ViteTags;
 use WackyStudio\Flatblog\Watch\RestartRule;
 use WackyStudio\Flatblog\Watch\WatchLoop;
+use WackyStudio\Flatblog\Check\SiteChecker;
+use WackyStudio\Flatblog\Cli\Entries;
+use WackyStudio\Flatblog\Cli\GitStatus;
+use WackyStudio\Flatblog\Cli\PathGuard;
+use WackyStudio\Flatblog\Cli\ProcessRunner;
+use WackyStudio\Flatblog\Cli\Views;
+use WackyStudio\Flatblog\Commands\Check;
+use WackyStudio\Flatblog\Commands\AddImages;
+use WackyStudio\Flatblog\Commands\Delete;
+use WackyStudio\Flatblog\Commands\Explain;
+use WackyStudio\Flatblog\Cli\AfterChange;
+use WackyStudio\Flatblog\Cli\ImageSources;
+use WackyStudio\Flatblog\Commands\ListEntries;
+use WackyStudio\Flatblog\Commands\Schema;
+use WackyStudio\Flatblog\Cli\Explainer;
+use WackyStudio\Flatblog\Cli\SiteIndex;
+use WackyStudio\Flatblog\Schema\SchemaValidator;
+use WackyStudio\Flatblog\Schema\SiteSchema;
 
 return function (Container $container) {
     // Shared: one Config per application.
@@ -67,7 +85,8 @@ return function (Container $container) {
 
     // Shared: one collector for the whole build.
     $container[BuildDiagnostics::class] = function ($container) {
-        return new BuildDiagnostics($container['CWD'], $container['CWD'] . '/temp');
+        // The engine root is the folder that holds src/; its files are reported relative to it.
+        return new BuildDiagnostics($container['CWD'], $container['CWD'] . '/temp', dirname(__DIR__));
     };
 
     // Shared: building the CommonMark environment is far more expensive than
@@ -288,7 +307,66 @@ return function (Container $container) {
     },
     PageMaker::class => function($container){
         return new PageMaker($container[Filesystem::class]);
-    }
+    },
+
+    // Agent-ready CLI (Wave 9, docs/cli.md): check, list, explain, schema, delete, add:images.
+    Entries::class => function($container){
+        return new Entries($container[Filesystem::class]);
+    },
+    Views::class => function($container){
+        return new Views($container[Filesystem::class]);
+    },
+    PathGuard::class => function($container){
+        return new PathGuard($container['CWD']);
+    },
+    ProcessRunner::class => function(){
+        return new ProcessRunner;
+    },
+    GitStatus::class => function($container){
+        return new GitStatus($container[ProcessRunner::class], $container['CWD']);
+    },
+    SiteSchema::class => function(){
+        return new SiteSchema;
+    },
+    SchemaValidator::class => function(){
+        return new SchemaValidator;
+    },
+    // Config, Builder and Site are looked up only once config.yml has been checked.
+    SiteChecker::class => function($container){
+        return new SiteChecker($container[Filesystem::class], $container[Entries::class], $container[Views::class], $container[SettingsImportsHandler::class], $container[SettingsReferencesHandler::class], $container[SiteSchema::class], $container[SchemaValidator::class], $container[BuildDiagnostics::class], $container, $container['CWD']);
+    },
+    Check::class => function(){
+        return new Check;
+    },
+    SiteIndex::class => function($container){
+        return new SiteIndex($container);
+    },
+    Explainer::class => function($container){
+        return new Explainer($container[Filesystem::class], $container[PathGuard::class], $container[Entries::class], $container[Views::class], $container[SiteIndex::class]);
+    },
+    ListEntries::class => function(){
+        return new ListEntries;
+    },
+    Explain::class => function(){
+        return new Explain;
+    },
+    Schema::class => function(){
+        return new Schema;
+    },
+    // Every command that changes the site ends with check and git status.
+    AfterChange::class => function($container){
+        return new AfterChange($container[SiteChecker::class], $container[GitStatus::class]);
+    },
+    // add:images reads its images where they are, usually outside the site; only ever read.
+    ImageSources::class => function($container){
+        return new ImageSources(new Filesystem(new LocalFilesystemAdapter('/')), $container['CWD']);
+    },
+    Delete::class => function(){
+        return new Delete;
+    },
+    AddImages::class => function(){
+        return new AddImages;
+    },
 
     ];
 
@@ -324,6 +402,18 @@ return function (Container $container) {
         DiagnosticsSummary::class,
         PostMaker::class,
         PageMaker::class,
+        // Wave 9 CLI: Views caches the view list for one command run.
+        Views::class,
+        SiteChecker::class,
+        Check::class,
+        SiteIndex::class,
+        Explainer::class,
+        ListEntries::class,
+        Explain::class,
+        Schema::class,
+        AfterChange::class,
+        Delete::class,
+        AddImages::class,
     ];
 
     foreach ($services as $id => $service) {

@@ -16,7 +16,7 @@
 - **The exit code is unchanged by `--json`.** It is 0 on success and 1 for a `--strict` violation. An exception keeps the console's usual non-zero code, and the console's error message appears on stderr.
 - `-q` and `-v` don't change the stream.
 - **Paths:**
-  - Paths use forward slashes and are never absolute. The one exception is a diagnostic `location` in engine or vendor code (see below).
+  - Paths use forward slashes and are never absolute. A diagnostic `location` in engine or vendor code is relative to the engine's folder when the engine lives outside the site (see below). PHP's own pseudo-locations (such as `Unknown:0`) are passed on as they are.
   - `source` is relative to the site root, for example `posts/News/launch-day`.
   - `path` is relative to `build/`, for example `blog/news/launch-day/index.html`.
   - `url` is the site-absolute URL with a trailing slash. The front page is `/`.
@@ -26,6 +26,7 @@
 
 - Consumers **must ignore** event names and fields they don't know. New events and new fields can appear without a version bump.
 - `v` changes only for a breaking change: a field removed, renamed, or given a different meaning, or the ordering rules above changed.
+- Wave 9 made `location` relative for engine code outside the site (it was absolute). That is not a version bump: it only affects `origin: "engine"` diagnostics, which were already relative (`vendor/…`) in every installed site, and the field still means where the issue was raised.
 
 ## Events
 
@@ -79,7 +80,7 @@ This is a PHP warning, notice or deprecation that was collected while content wa
 |---|---|---|
 | `severity` | `"warning"` \| `"notice"` \| `"deprecation"` | |
 | `message` | string | PHP's message |
-| `location` | string | `resources/views/x.blade.php` for a template; `file:line` otherwise, site-relative inside the site, absolute for engine/vendor code outside it; a bare site-relative path (`config.yml`, an image) for a warning the engine raises itself (image pipeline) |
+| `location` | string | `resources/views/x.blade.php` for a template; `file:line` otherwise, site-relative inside the site (an installed engine is under `vendor/`); for an engine outside the site (a checkout or a path repository), relative to the engine's folder (`src/…`, `vendor/erusev/…`), which is how it reads under `vendor/wackystudio/flatblog-engine/` when installed; a bare site-relative path (`config.yml`, an image) for a warning the engine raises itself (image pipeline) |
 | `origin` | `"site"` \| `"engine"` | `site` issues are the ones `--strict` fails on |
 | `count` | int | occurrences in this build |
 | `pages` | string[] | what was being built when it occurred (render pages like `about/`, or entity folders like `pages/about` while parsing); labels for display, not paths |
@@ -148,7 +149,7 @@ This is the second build of the fixture site (`tests/fixtures/site`), after `pag
 {"v":1,"event":"PageRendered","url":"/blog/categories/","path":"blog/categories/index.html","template":"categories.all"}
 {"v":1,"event":"ImageProcessed","source":"posts/News/launch-day/images/launch.png","path":"images/launch.png"}
 …
-{"v":1,"event":"DiagnosticRaised","severity":"warning","message":"Trying to access array offset on null","location":"/…/vendor/erusev/parsedown-extra/ParsedownExtra.php:241","origin":"engine","count":6,"pages":["pages/home"]}
+{"v":1,"event":"DiagnosticRaised","severity":"warning","message":"Trying to access array offset on null","location":"vendor/erusev/parsedown-extra/ParsedownExtra.php:241","origin":"engine","count":6,"pages":["pages/home"]}
 …
 {"v":1,"event":"FileWritten","path":"sitemap.txt"}
 {"v":1,"event":"FileUnchanged","path":"about/index.html"}

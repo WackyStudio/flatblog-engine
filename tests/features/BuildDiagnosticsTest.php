@@ -174,6 +174,28 @@ class BuildDiagnosticsTest extends TestCase
     }
 
     #[Test]
+    public function engine_code_outside_the_site_is_located_relative_to_the_engine_root()
+    {
+        $engineRoot = realpath(__DIR__ . '/../..');
+        $diagnostics = new BuildDiagnostics($this->siteRoot, $this->cache, $engineRoot);
+        $diagnostics->during('a/', function () {
+            trigger_error('Old API', E_USER_DEPRECATED);
+        });
+        $line = __LINE__ - 2;
+
+        $entry = $diagnostics->entries()[0];
+        $this->assertSame("tests/features/BuildDiagnosticsTest.php:{$line}", $entry['location']);
+        $this->assertFalse($entry['site']);
+
+        // Without the engine root, a path outside the site stays as PHP gave it.
+        $absolute = new BuildDiagnostics($this->siteRoot, $this->cache);
+        $absolute->during('a/', function () {
+            trigger_error('Old API', E_USER_DEPRECATED);
+        });
+        $this->assertSame(__FILE__ . ':' . (__LINE__ - 2), $absolute->entries()[0]['location']);
+    }
+
+    #[Test]
     public function engine_and_vendor_deprecations_collapse_to_one_line_unless_verbose()
     {
         $diagnostics = new BuildDiagnostics($this->siteRoot, $this->cache);

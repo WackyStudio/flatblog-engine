@@ -18,6 +18,25 @@ use WackyStudio\Flatblog\Exceptions\PostIsMissingTitleException;
 
 class PostEntityFactory
 {
+    /**
+     * The keys every post's settings.yml must set (to anything but null), with
+     * what is thrown when one is missing. `flatblog schema` and `flatblog check`
+     * read this list, so it is the one place that defines a valid post.
+     */
+    const REQUIRED = [
+        'title' => [PostIsMissingTitleException::class, 'Post is missing title'],
+        'summary' => [PostIsMissingSummaryException::class, 'Post is missing summary'],
+        'image' => [PostIsMissingImageException::class, 'Post is missing image'],
+        'thumbnail' => [PostIsMissingImageException::class, 'Post is missing thumbnail'],
+        'content' => [PostIsMissingContentException::class, 'Post is missing content'],
+        'alt' => [PostIsMissingContentException::class, 'Post is missing alt'],
+        'featured_post' => [PostIsMissingContentException::class, 'Post is missing featured post'],
+        'seo_title' => [PostIsMissingContentException::class, 'Post is missing seo title'],
+        'seo_description' => [PostIsMissingContentException::class, 'Post is missing seo description'],
+        'seo_keywords' => [PostIsMissingContentException::class, 'Post is missing seo keywords'],
+        'fb_url' => [PostIsMissingContentException::class, 'Post is missing facebook url'],
+        'header_image' => [PostIsMissingContentException::class, 'Post is missing header image'],
+    ];
 
     /**
      * @var Config
@@ -37,43 +56,12 @@ class PostEntityFactory
     {
         $settings = $rawEntity->getSettings();
 
-        if ( ! isset($settings['title'])) {
-            throw new PostIsMissingTitleException('Post is missing title');
+        // In this order: the first missing key is the one reported.
+        foreach (self::REQUIRED as $key => [$exception, $message]) {
+            if ( ! isset($settings[$key])) {
+                throw new $exception($message);
+            }
         }
-        if ( ! isset($settings['summary'])) {
-            throw new PostIsMissingSummaryException('Post is missing summary');
-        }
-        if ( ! isset($settings['image'])) {
-            throw new PostIsMissingImageException('Post is missing image');
-        }
-        if ( ! isset($settings['thumbnail'])) {
-            throw new PostIsMissingImageException('Post is missing thumbnail');
-        }
-        if ( ! isset($settings['content'])) {
-            throw new PostIsMissingContentException('Post is missing content');
-        }
-        if ( ! isset($settings['alt'])) {
-            throw new PostIsMissingContentException('Post is missing alt');
-        }
-        if ( ! isset($settings['featured_post'])) {
-            throw new PostIsMissingContentException('Post is missing featured post');
-        }
-        if ( ! isset($settings['seo_title'])) {
-            throw new PostIsMissingContentException('Post is missing seo title');
-        }
-        if ( ! isset($settings['seo_description'])) {
-            throw new PostIsMissingContentException('Post is missing seo description');
-        }
-        if ( ! isset($settings['seo_keywords'])) {
-            throw new PostIsMissingContentException('Post is missing seo keywords');
-        }
-        if ( ! isset($settings['fb_url'])) {
-            throw new PostIsMissingContentException('Post is missing facebook url');
-        }
-        if ( ! isset($settings['header_image'])) {
-            throw new PostIsMissingContentException('Post is missing header image');
-        }
-
 
         return new PostEntity(
             $settings['title'],
