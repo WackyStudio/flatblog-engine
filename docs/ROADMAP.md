@@ -43,14 +43,14 @@ Everything lives **outside the repo** in `~/flatblog-golden/`. The repo is publi
 - `PostsBuilder::buildSingleCategories` throws away the `sortByDesc` result.
 - `categories` is passed only to pagination page 1.
 - `ImageFolderBuilder` flattens output to `build/images/{basename}` and skips duplicate names. Kept by default. Since Wave 7 a dropped duplicate with different content raises a warning (output unchanged), and `images: {nested: true}` keeps both copies.
-- The image extensions are case-sensitive and leave out `jpeg` and `avif`. Kept by default, because vrtrainer has 3 `.jpeg` files that would be added. Any `images:` key fixes this (Wave 7).
+- The image extensions are case-sensitive and leave out `jpeg` and `avif`. Kept by default, because one corpus site has 3 `.jpeg` files that would be added. Any `images:` key fixes this (Wave 7).
 - `PostEntityFactory` and `PageEntityFactory` use `str_replace('posts/'|'pages/', …)` anywhere in a path.
 - `ucfirst` and `strtolower` are not multibyte-safe (æ, ø, å).
 - `SettingsReferencesHandler`'s `file:` resolution takes the first `str_contains` match, which can be a nested child's file. Any string containing `file:` or `dir:` triggers it.
 - `MediaFolderBuilder` is not recursive.
-- `BuildFileWriter::removeBuildFiles` deletes in place, so a failed build leaves a broken `build/`. Stale assets with kept extensions are never removed.
-- `PostMaker` writes only 5 of the 12 required keys, so a new post won't build.
-- `PostEntityFactory.php:81` does not slugify category links. A post in `æbler og øl` links to `/blog/æbler og øl`, but the category page is written to `/blog/aebler-og-oel`, so the link is dead. Found in Wave 0.
+- `BuildFileWriter::removeBuildFiles` deletes in place, so a failed build leaves a broken `build/`. Stale assets with kept extensions are never removed. Fixed in Wave 6: staged, owned writes.
+- `PostMaker` writes only 5 of the 12 required keys, so a new post won't build. Fixed in Wave 6; Wave 9's `create:post` also fills them with valid placeholders.
+- `PostEntityFactory.php:81` does not slugify category links. A post in `æbler og øl` links to `/blog/æbler og øl`, but the category page is written to `/blog/aebler-og-oel`, so the link is dead. Found in Wave 0, fixed in Wave 6 (`handleCategoryLink()`, covered by `PathFixesTest`).
 - `MarkdownContentParser` (ParsedownExtra) HTML-escapes footnote bodies (`&lt;p&gt;…`). Fixed by CommonMark (Wave 5, default from Wave 5b); `markdown: parsedown` keeps it. Found in Wave 0.
 
 ## Waves
@@ -98,7 +98,7 @@ Each wave is one branch off `modernize`, in its own worktree session. Thomas mer
 
 **What we know about PHP 8.** On PHP 8, undefined template variables and array keys raise warnings, not notices. CLI PHP prints them into the rendered HTML, for example inside `<meta name="description">`. Upgrading Netlify's `PHP_VERSION` under the **old** engine would therefore break live pages on three of the four corpus sites. Sites must not move to PHP 8 before they run the new engine.
 
-**How the old engine was checked on PHP 8.** Engine 0.2.3 was installed on Herd's `php85` with `composer install --ignore-platform-reqs`. With `display_errors=stderr` its output equals the php74 baseline byte for byte. The one difference: the PHP 7.4 warning that the baseline prints into two wacky pages disappears. So the PHP version itself changes nothing else, and Wave 2 compares directly against the php74 baseline. No bridge wave is needed.
+**How the old engine was checked on PHP 8.** Engine 0.2.3 was installed on Herd's `php85` with `composer install --ignore-platform-reqs`. With `display_errors=stderr` its output equals the php74 baseline byte for byte. The one difference: the PHP 7.4 warning that the baseline prints into two pages of one corpus site disappears. So the PHP version itself changes nothing else, and Wave 2 compares directly against the php74 baseline. No bridge wave is needed.
 
 - **What:**
   - **PHP errors never go into output. They are collected and summarized at the end of the build** (see *Build diagnostics* below).
@@ -142,7 +142,7 @@ Each wave is one branch off `modernize`, in its own worktree session. Thomas mer
     ```
   - Console output is not part of the golden diff. Cover this with PHPUnit tests on their own in-memory site: no warning text in the HTML, duplicates merged, pages listed, exit code 0. Don't change `tests/fixtures/site`, because that invalidates the fixture's golden baseline.
   - Wave 3 later moves this onto the event dispatcher. Keep the collector a small class of its own, wired in `dependencies.php`.
-- **Declared diff, the only one allowed:** the warning line `Warning: Invalid argument supplied for foreach() …` disappears from the two wacky pages. Any other diff means stop and report.
+- **Declared diff, the only one allowed:** the warning line `Warning: Invalid argument supplied for foreach() …` disappears from those two pages. Any other diff means stop and report.
 - **Carbon timezone pitfall:**
   - Carbon 3's `createFromTimestamp()` defaults to UTC, while Chronos uses PHP's default timezone. Posts without `date:` fall back to their `settings.yml` mtime, so pass the timezone explicitly.
   - The golden harness pins UTC, so **it cannot catch this**. A PHPUnit test with a non-UTC default timezone and an mtime near midnight is required.
