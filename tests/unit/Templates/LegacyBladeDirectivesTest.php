@@ -69,4 +69,20 @@ class LegacyBladeDirectivesTest extends PHPUnit\Framework\TestCase
     {
         $this->assertSame('<x-alert type="error"/>', $this->render('<x-alert type="error"/>'));
     }
+
+    #[Test]
+    public function echo_defaults_compile_as_in_blade_5_2()
+    {
+        $this->assertSame('isset($x) ? $x : \'d\'', LegacyBladeDirectives::echoDefault('$x or \'d\''));
+        $this->assertSame('isset($post->title) ? $post->title : $site or \'x\'', LegacyBladeDirectives::echoDefault('$post->title or $site or \'x\''));
+        // Only an expression that starts with a variable.
+        $this->assertSame('trim($x) or \'d\'', LegacyBladeDirectives::echoDefault('trim($x) or \'d\''));
+        $this->assertSame('$color', LegacyBladeDirectives::echoDefault('$color'));
+
+        $template = "<p>{{ \$name or 'Guest' }}</p>\n{{ \$title or \$fallback }}\n{!! \$html or '<i>none</i>' !!} @{{ \$raw or 'kept' }} {{ \$set or 'no' }}";
+        $this->assertSame(
+            "<p>Guest</p>\nFB\n<i>none</i> {{ \$raw or 'kept' }} yes",
+            $this->render($template, ['fallback' => 'FB', 'set' => 'yes'])
+        );
+    }
 }

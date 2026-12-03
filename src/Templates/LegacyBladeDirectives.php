@@ -19,6 +19,8 @@ use Illuminate\View\Compilers\BladeCompiler;
  *   closing PHP tag swallows the newline after the comment. Current Blade
  *   deletes comments and keeps the newline.
  * - `<x-…>` component tags stay plain text.
+ * - Echo defaults work as in 5.2: `{{ $x or 'default' }}` prints the default
+ *   when `$x` is not set. Current Blade reads `or` as PHP's and prints `1`.
  */
 class LegacyBladeDirectives implements DirectivesInterface
 {
@@ -57,6 +59,9 @@ class LegacyBladeDirectives implements DirectivesInterface
         $blade->extend(function ($value) use ($blade) {
             return $this->escapeNewDirectives($value, $blade);
         });
+        $blade->extend(function ($value) {
+            return $this->restoreEchoDefaults($value);
+        });
     }
 
     /**
@@ -69,6 +74,38 @@ class LegacyBladeDirectives implements DirectivesInterface
         }
 
         return htmlentities($value ?? '', ENT_QUOTES, 'UTF-8', false);
+    }
+
+    /**
+     * illuminate/view 5.2's compileEchoDefaults(): `$x or 'd'` becomes
+     * `isset($x) ? $x : 'd'`, when the expression starts with a variable.
+     */
+    public static function echoDefault($expression)
+    {
+        return preg_replace('/^(?=\$)(.+?)(?:\s+or\s+)(.+?)$/s', 'isset($1) ? $1 : $2', $expression);
+    }
+
+    /**
+     * Rewrite echoes with a 5.2 default before Blade compiles them. The tags,
+     * patterns and order (raw, escaped, regular) are 5.2's; `@{{ }}` stays as written.
+     */
+    private function restoreEchoDefaults($value)
+    {
+        foreach ([['{!!', '!!}'], ['{{{', '}}}'], ['{{', '}}']] as [$open, $close]) {
+            $pattern = sprintf('/(@)?%s\s*(.+?)\s*%s(\r?\n)?/s', preg_quote($open, '/'), preg_quote($close, '/'));
+
+            $value = preg_replace_callback($pattern, function ($matches) use ($open, $close) {
+                $expression = self::echoDefault($matches[2]);
+
+                if ($matches[1] !== '' || $expression === $matches[2]) {
+                    return $matches[0];
+                }
+
+                return $open . ' ' . $expression . ' ' . $close . ($matches[3] ?? '');
+            }, $value);
+        }
+
+        return $value;
     }
 
     /**

@@ -104,19 +104,11 @@ class BladeSubsetTest extends PHPUnit\Framework\TestCase
     }
 
     #[Test]
-    public function the_5_2_echo_default_with_or_is_not_supported()
+    public function the_5_2_echo_default_with_or_prints_the_default_when_the_value_is_not_set()
     {
-        // 5.2 printed 'D'. Now `or` is PHP's: the result is a boolean, printed as 1.
-        set_error_handler(function () {
-            return true;
-        }, E_WARNING);
-
-        try {
-            $this->assertSame('1', $this->render("{{ \$missing or 'D' }}"));
-        } finally {
-            restore_error_handler();
-        }
-
+        $this->assertSame('D', $this->render("{{ \$missing or 'D' }}"));
+        $this->assertSame('x &amp; y', $this->render("{{ \$set or 'D' }}", ['set' => 'x & y']));
+        $this->assertSame('<b>D</b>', $this->render("{!! \$missing or '<b>D</b>' !!}"));
         $this->assertSame('D', $this->render("{{ \$missing ?? 'D' }}"));
     }
 

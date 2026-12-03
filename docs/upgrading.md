@@ -48,6 +48,5 @@ Sites on any 0.x engine (`0.0.x` to `0.2.3`, or `dev-master` before this release
 
 - `composer require` fails with a platform error on PHP 7.x. Check `php -v` first.
 - Posts without `date:` take the file time, which a fresh clone resets. Add `date:` before comparing output.
-- `{{ $x or 'default' }}` (a Blade 5.2 echo default) no longer works; replace it with `??` (see [templates.md](templates.md)).
 - Sites that pinned `markdown: parsedown` can switch later: remove the key and compare `build/` again.
 - After upgrading, delete `temp/` once: it may hold templates compiled by the old engine.

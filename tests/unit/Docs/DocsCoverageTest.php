@@ -96,7 +96,7 @@ class DocsCoverageTest extends PHPUnit\Framework\TestCase
             ['templates.md', '`@vite([...])`, the one directive added since 5.2', 'tests/unit/Templates/ViteDirectiveTest.php::the_directive_prints_manifest_tags_indented_and_keeps_the_newline'],
             ['templates.md', '`@extends`', $blade . '::extends_and_yield_build_layouts'],
             ['templates.md', '**Undefined variables don\'t break the page**', 'tests/features/BuildDiagnosticsTest.php::warnings_are_kept_out_of_the_html_and_summarised_per_template'],
-            ['templates.md', 'no longer works: it prints `1`', $blade . '::the_5_2_echo_default_with_or_is_not_supported'],
+            ['templates.md', 'it prints `\'default\'` when `$x` is not set', $blade . '::the_5_2_echo_default_with_or_prints_the_default_when_the_value_is_not_set'],
             ['templates.md', 'A directive right after a letter or digit is text', $blade . '::a_directive_right_after_a_letter_or_digit_is_text'],
             ['templates.md', '`@empty(...)` works only as part of `@forelse`', $blade . '::empty_outside_forelse_breaks_the_view'],
             ['templates.md', 'fail with `Call to undefined function app()`', $blade . '::directives_that_need_laravel_fail'],

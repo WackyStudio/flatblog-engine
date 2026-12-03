@@ -64,7 +64,7 @@ Not supported, printed as plain text: every directive added after 5.2, such as `
 ## Gotchas
 
 - **Undefined variables don't break the page**: the value prints as empty and the build reports a site warning with the template's path (see [diagnostics.md](diagnostics.md)). Guard optional keys with `isset($x)` or `$x ?? ''`.
-- `{{ $x or 'default' }}` (a 5.2 echo default) no longer works: it prints `1`. Write `{{ $x ?? 'default' }}`.
+- `{{ $x or 'default' }}` is a 5.2 echo default: it prints `'default'` when `$x` is not set, and it works only when the echo starts with a variable. `{{ $x ?? 'default' }}` does the same in plain PHP.
 - A directive right after a letter or digit is text: `Total@if(...)` prints as written. Put a space or newline before `@`.
 - `@isset` and `@switch` are text, not directives. Use `@if(isset(...))` and `@if`/`@elseif`.
 - `@empty(...)` works only as part of `@forelse`; on its own it breaks the view. Use `@if(empty(...))`.
