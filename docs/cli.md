@@ -27,6 +27,7 @@ Run every command in the site root, the folder with `config.yml`, `pages/` and `
 | `create:post <category> <name> [--title=] [--summary=] [--date=] [--featured]` | `posts/<category>/<slug>/` with every required key and `content.md`. An existing category folder is reused when its name or slug matches. |
 | `delete <path\|glob>… [--yes]` | Removes whole page or post folders, with the pages nested inside and category folders left empty. |
 | `add:images <entry> <files…> [--set=…] [--markdown] [--yes]` | Copies images into the entry's `images/` and references them (below). |
+| `agents:init [--force]` | Writes the site's agent kit: `AGENTS.md`, `CLAUDE.md` and `.claude/skills/flatblog/SKILL.md`. See [agents.md](agents.md). |
 
 ### `add:images`
 
