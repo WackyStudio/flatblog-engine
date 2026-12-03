@@ -104,6 +104,37 @@ class BuildDiagnostics
     }
 
     /**
+     * Record a warning the engine found itself, not one PHP raised: a dropped
+     * duplicate image, a missing image codec. Grouped like PHP's warnings.
+     *
+     * @param string $location Site-relative, e.g. `config.yml` or an image's path.
+     * @param bool   $site     True for an issue in the site (`--strict` fails on it),
+     *                         false for one in the environment (a missing PHP extension).
+     */
+    public function warn(string $message, string $location, bool $site = true)
+    {
+        $key = E_USER_WARNING . "\0" . $message . "\0" . $location;
+
+        if (!isset($this->entries[$key])) {
+            $this->entries[$key] = [
+                'severity' => E_USER_WARNING,
+                'message' => $message,
+                'location' => $location,
+                'site' => $site,
+                'count' => 0,
+                'pages' => [],
+            ];
+        }
+
+        $this->entries[$key]['count']++;
+        $page = end($this->building);
+
+        if ($page !== false && !in_array($page, $this->entries[$key]['pages'], true)) {
+            $this->entries[$key]['pages'][] = $page;
+        }
+    }
+
+    /**
      * @return array[] Each with severity, message, location, site (bool), count and pages, in the order first seen.
      */
     public function entries(): array

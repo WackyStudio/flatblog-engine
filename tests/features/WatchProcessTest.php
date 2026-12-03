@@ -238,6 +238,74 @@ class WatchProcessTest extends PHPUnit\Framework\TestCase
     }
 
     #[Test]
+    public function an_edited_image_is_the_only_one_processed_and_written_again()
+    {
+        if (!extension_loaded('gd') && !extension_loaded('imagick')) {
+            $this->markTestSkipped('needs ext-gd or ext-imagick');
+        }
+
+        file_put_contents($this->site . '/config.yml', "\nimages:\n  widths: [1]\n  formats: [webp]\n", FILE_APPEND);
+        $variants = function (array $events, bool $cached) {
+            $sources = [];
+            foreach ($events as $event) {
+                if ($event['event'] === 'ImageProcessed' && isset($event['variant']) && $event['variant']['cached'] === $cached) {
+                    $sources[$event['source']] = true;
+                }
+            }
+            ksort($sources, SORT_STRING);
+
+            return array_keys($sources);
+        };
+
+        $this->start();
+        $this->events(['Ready']);
+        $this->send('{"v":1,"type":"build"}');
+        $first = $this->events();
+        $this->assertSame('BuildFinished', end($first)['event']);
+        $this->assertContains('posts/News/launch-day/images/launch.png', $variants($first, false));
+        $this->assertFileExists($this->site . '/build/images/launch-1w.png');
+        $this->assertFileExists($this->site . '/build/images/launch-2w.webp');
+
+        // Nothing changed: every variant from the cache, nothing written.
+        $this->send('{"v":1,"type":"build"}');
+        $events = $this->events();
+        $this->assertSame([], $variants($events, false));
+        $this->assertSame($variants($first, false), $variants($events, true));
+        $this->assertSame([], $this->paths($events, 'FileWritten'));
+
+        // One image replaced by another picture.
+        $image = 'posts/News/launch-day/images/launch.png';
+        $this->rewrite($image, $this->bluePng(), 10);
+        $this->send('{"v":1,"type":"changed","paths":["' . $image . '"]}');
+        $events = $this->events();
+        $this->assertSame([$image], $variants($events, false), 'Only the edited image is processed');
+        $this->assertSame(['images/launch-1w.png', 'images/launch-1w.webp', 'images/launch-2w.webp', 'images/launch.png'], $this->paths($events, 'FileWritten'));
+
+        $this->send('{"v":1,"type":"shutdown"}');
+        $this->assertSame(0, $this->exitCode());
+    }
+
+    /**
+     * A 2 x 2 blue PNG, unlike every image in the fixture.
+     */
+    private function bluePng(): string
+    {
+        if (extension_loaded('gd')) {
+            $image = imagecreatetruecolor(2, 2);
+            imagefill($image, 0, 0, imagecolorallocate($image, 0, 0, 255));
+            ob_start();
+            imagepng($image);
+
+            return ob_get_clean();
+        }
+
+        $image = new Imagick();
+        $image->newImage(2, 2, new ImagickPixel('blue'), 'png');
+
+        return $image->getImageBlob();
+    }
+
+    #[Test]
     public function a_change_that_needs_a_new_process_ends_it_with_restart_required()
     {
         $this->start();

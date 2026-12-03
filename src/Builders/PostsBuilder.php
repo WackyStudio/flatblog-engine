@@ -135,6 +135,8 @@ class PostsBuilder implements BuilderContract
      */
     private function posts(Site $site)
     {
+        $this->renderer->useImages($site->imageCatalog());
+
         return collect($site->posts());
     }
 

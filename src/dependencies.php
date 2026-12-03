@@ -25,6 +25,10 @@ use WackyStudio\Flatblog\Factories\PageEntityFactory;
 use WackyStudio\Flatblog\Factories\PostEntityFactory;
 use WackyStudio\Flatblog\Factories\RawEntityFactory;
 use WackyStudio\Flatblog\FileWriters\BuildFileWriter;
+use WackyStudio\Flatblog\Images\Drivers\GdDriver;
+use WackyStudio\Flatblog\Images\Drivers\ImagickDriver;
+use WackyStudio\Flatblog\Images\ImagePipeline;
+use WackyStudio\Flatblog\Images\VariantCache;
 use WackyStudio\Flatblog\Makers\PageMaker;
 use WackyStudio\Flatblog\Makers\PostMaker;
 use League\CommonMark\Environment\Environment;
@@ -134,7 +138,7 @@ return function (Container $container) {
         return new PagesBuilder($container[TemplateRenderer::class], $container['config']);
     },
     ImageFolderBuilder::class => function($container){
-        return new ImageFolderBuilder($container[EventDispatcherInterface::class]);
+        return new ImageFolderBuilder($container[EventDispatcherInterface::class], $container[BuildDiagnostics::class], $container[Filesystem::class]);
     },
     SitemapBuilder::class => function($container){
         return new SitemapBuilder($container['config']);
@@ -145,7 +149,12 @@ return function (Container $container) {
 
     // The content of one build, read once and shared by every builder (see Builder::stage()).
     Site::class => function($container){
-        return new Site($container[RawEntityFactory::class], $container[PostEntityFactory::class], $container[PageEntityFactory::class], $container[Filesystem::class], $container['config'], $container[EventDispatcherInterface::class]);
+        return new Site($container[RawEntityFactory::class], $container[PostEntityFactory::class], $container[PageEntityFactory::class], $container[Filesystem::class], $container['config'], $container[EventDispatcherInterface::class], $container[ImagePipeline::class]);
+    },
+
+    // Images (config.yml `images:`, docs/images.md). `driver: auto` tries Imagick first.
+    ImagePipeline::class => function($container){
+        return new ImagePipeline($container[Filesystem::class], $container['config'], [new ImagickDriver(), new GdDriver()], new VariantCache($container[Filesystem::class]), $container[BuildDiagnostics::class]);
     },
 
     // Factories
