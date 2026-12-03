@@ -13,7 +13,9 @@ The engine prints the asset tags with the `@vite` Blade directive ([docs/vite.md
 npm install --save-dev vite vite-plugin-flatblog
 ```
 
-Requires Vite 5, 6 or 7, Node 18+, and a flatblog engine with Wave 4c (`flatblog watch --stdio --vite=dev`).
+Requires Node 18+, Vite 5, 6 or 7 (tested with 6.4), and a flatblog engine with Wave 4c (`flatblog watch --stdio --vite=dev`).
+
+The package is ESM only, so the Vite config must be ESM: `"type": "module"` in the site's `package.json` (the scaffold has it), or name the file `vite.config.mjs`.
 
 ## Use
 
@@ -76,7 +78,7 @@ Only when your config doesn't set them:
    - an image or media file written or deleted: one reload of every page, since any page may show it;
    - more than 20 pages, or a Vite `base` other than `/`: one reload of every page;
    - nothing written (or only the sitemap): nothing.
-5. Diagnostics go to Vite's logger, once while they persist. A failed build (for example a template broken mid-edit) shows Vite's error overlay and leaves `build/` as it was; the next good build clears it.
+5. Diagnostics go to Vite's logger (as warnings), once while they persist: a warning that the previous build already had isn't repeated. A failed build (for example a template broken mid-edit) shows Vite's error overlay and leaves `build/` as it was; the next good build clears it.
 6. `config.yml`, `composer.lock` or `vendor/` changes make the engine answer `RestartRequired`; the plugin starts a new process and builds.
 7. If the engine crashes, it is restarted with backoff (0.1, 0.5, 1, 2, 5 s). If it still crashes after five restarts in a row, or if it exits before it is ready (a boot error such as a broken `config.yml` or a missing PHP), the plugin reports it and waits for the next change before trying again, so a broken site never spins in a restart loop.
 8. When the dev server closes, the hot file is removed and the engine is shut down.

@@ -51,3 +51,5 @@ vite:
 ```
 
 The keys are read only when a template uses `@vite(`, and only if `config.yml` exists. The hot file and the manifest are read through Flysystem, once per builder per build, so `watch --stdio` always sees the current ones.
+
+`flatblog build --clean` applies the old extension rule once and deletes `build/manifest.json` with the other leftovers (it keeps js, css, fonts, svg and webmanifest). Run `vite build` afterwards, or use the plugin, whose builds never pass `--clean`.

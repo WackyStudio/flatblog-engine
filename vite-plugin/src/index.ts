@@ -133,7 +133,7 @@ export default function flatblog(options: FlatblogOptions = {}): FlatblogPlugin 
                 logger.info(`${PREFIX} ${result.written.length} written, ${result.deleted.length} deleted${ms === undefined ? '' : ` in ${Math.round(ms)} ms`}`, { timestamp: true });
                 reloads.forEach((payload) => server.ws.send(payload));
               } else if (overlay) {
-                // Clears the error overlay without reloading.
+                // Clears the error overlay (Vite's client reloads the page instead if no update came before).
                 server.ws.send({ type: 'update', updates: [] });
               }
               overlay = false;

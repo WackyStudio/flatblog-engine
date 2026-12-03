@@ -9,7 +9,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterEach, describe, expect, it } from 'vitest';
-import { build, createServer, type Plugin, type ViteDevServer } from 'vite';
+import { build, createLogger, createServer, type Plugin, type ViteDevServer } from 'vite';
 import flatblog, { type DevBuild } from '../src/index.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -45,6 +45,9 @@ afterEach(async () => {
 describe('dev server', () => {
   async function startDev(site: string) {
     const plugin = flatblog({ php, bin: engine });
+    const warnings: string[] = [];
+    const logger = createLogger('silent');
+    logger.warn = (message) => void warnings.push(message);
     const builds: DevBuild[] = [];
     const waiting: Array<(build: DevBuild) => void> = [];
     plugin.api.onBuild((devBuild) => {
@@ -68,7 +71,7 @@ describe('dev server', () => {
     const server = await createServer({
       root: site,
       configFile: false,
-      logLevel: 'silent',
+      customLogger: logger,
       plugins: [plugin, readyPlugin],
       server: { port: 0, host: 'localhost' },
     });
@@ -86,7 +89,7 @@ describe('dev server', () => {
 
     await server.listen();
     await watcherReady;
-    return { server, sent, nextBuild };
+    return { server, sent, nextBuild, warnings };
   }
 
   it('builds with dev URLs, rewrites only what an edit changes and reloads only that page', async () => {
@@ -143,6 +146,22 @@ describe('dev server', () => {
 
     await server.close();
     expect(fs.existsSync(path.join(site, 'temp/hot'))).toBe(false);
+  });
+
+  it('logs new diagnostics once, as warnings', async () => {
+    const site = copySite();
+    const { nextBuild, warnings } = await startDev(site);
+    await nextBuild();
+    expect(warnings).toEqual([]);
+
+    fs.appendFileSync(path.join(site, 'resources/views/page.blade.php'), '\n{{ $missing }}\n');
+    await nextBuild();
+    expect(warnings).toEqual(['[flatblog] site warning: Undefined variable $missing (resources/views/page.blade.php on about/)']);
+
+    // Still there after the next build: not repeated.
+    fs.appendFileSync(path.join(site, 'posts/News/hello-world/content.md'), '\nMore.\n');
+    await nextBuild();
+    expect(warnings).toHaveLength(1);
   });
 
   it('restarts the engine when config.yml changes', async () => {
