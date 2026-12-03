@@ -42,7 +42,7 @@ Everything lives **outside the repo** in `~/flatblog-golden/`. The repo is publi
 
 - `PostsBuilder::buildSingleCategories` throws away the `sortByDesc` result.
 - `categories` is passed only to pagination page 1.
-- `ImageFolderBuilder` flattens output to `build/images/{basename}` and skips duplicate names. Kept by default. Since Wave 7 a dropped duplicate with different content raises a warning (output unchanged), and `images: {nested: true}` keeps both copies.
+- `ImageFolderBuilder` flattens output to `build/images/{basename}` and skips duplicate names. Kept by default. Since Wave 7 a dropped duplicate of a different file size raises a warning (output unchanged), and `images: {nested: true}` keeps both copies.
 - The image extensions are case-sensitive and leave out `jpeg` and `avif`. Kept by default, because one corpus site has 3 `.jpeg` files that would be added. Any `images:` key fixes this (Wave 7).
 - `PostEntityFactory` and `PageEntityFactory` use `str_replace('posts/'|'pages/', …)` anywhere in a path.
 - `ucfirst` and `strtolower` are not multibyte-safe (æ, ø, å).

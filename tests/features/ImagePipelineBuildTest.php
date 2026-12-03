@@ -268,7 +268,7 @@ class ImagePipelineBuildTest extends TestCase
     }
 
     #[Test]
-    public function a_dropped_duplicate_is_reported_only_when_its_content_differs()
+    public function a_dropped_duplicate_is_reported_only_when_its_size_differs()
     {
         $filesystem = $this->site([], 'plain');
         $filesystem->write('posts/News/launch/images/hero.jpg', 'another picture');

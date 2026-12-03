@@ -7,7 +7,7 @@ Every file in an entity's `images/` folder (`posts/<category>/<post>/images/`, `
 - **No `images:` key** (every existing site): images are copied as before.
   - Only `jpg png gif bmp svg webp` are copied, and the extension is case-sensitive (`.JPG` and `.jpeg` are skipped).
   - Everything is flattened to `build/images/<name>`. When two images share a name, the first in listing order wins: posts before pages, then by path, case-insensitively.
-  - A dropped image whose **content differs** from the winner raises a site warning (`image not copied: …`). Identical copies are dropped silently, since nothing is lost. The output is unchanged; only `--strict` fails on the warning.
+  - A dropped image whose **file size differs** from the winner raises a site warning (`image not copied: …`). Copies of the same size are dropped silently: they are almost always identical, and comparing sizes keeps builds fast. The output is unchanged; only `--strict` fails on the warning.
 - **Any `images:` key**, even an empty one (`images: {}` or `images: true`; `images: false` is the same as no key):
   - Extensions are matched case-insensitively, and `jpeg` and `avif` are copied too.
   - Originals are always copied byte for byte, so existing `/images/<name>` URLs keep working (in nested mode they move; see below).

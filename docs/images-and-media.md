@@ -11,7 +11,7 @@ Two kinds of files are copied into `build/` as they are: images from each entry'
   - all images are copied **flat** to `build/images/<file name>`, URL `/images/<file name>`;
   - only `jpg png gif bmp svg webp` are copied, and the extension is case-sensitive: `.JPG`, `.jpeg` and `.avif` are skipped, as are non-images;
   - subfolders of `images/` are not copied;
-  - two images with the same file name: the first in listing order wins (posts before pages, then by path, case-insensitively). A dropped image whose content differs raises a site warning `image not copied: …`; identical copies are dropped silently.
+  - two images with the same file name: the first in listing order wins (posts before pages, then by path, case-insensitively). A dropped image whose file size differs raises a site warning `image not copied: …`; copies of the same size are dropped silently.
 - Any `images:` key changes these rules (case-insensitive extensions, `jpeg` and `avif` too, optional nested paths and variants). See [images.md](images.md).
 - Settings refer to images by their build URL, e.g. `image: /images/launch.png`. `file:` references do not copy anything.
 

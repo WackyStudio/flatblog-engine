@@ -119,7 +119,7 @@ class DocsCoverageTest extends PHPUnit\Framework\TestCase
             // images-and-media.md
             ['images-and-media.md', 'only `jpg png gif bmp svg webp` are copied, and the extension is case-sensitive', "{$rules}::only_the_top_of_an_images_folder_is_copied_flat_by_default"],
             ['images-and-media.md', 'subfolders of `images/` are not copied', "{$rules}::only_the_top_of_an_images_folder_is_copied_flat_by_default"],
-            ['images-and-media.md', 'A dropped image whose content differs raises a site warning', 'tests/features/ImagePipelineBuildTest.php::a_dropped_duplicate_is_reported_only_when_its_content_differs'],
+            ['images-and-media.md', 'A dropped image whose file size differs raises a site warning', 'tests/features/ImagePipelineBuildTest.php::a_dropped_duplicate_is_reported_only_when_its_size_differs'],
             ['images-and-media.md', 'subfolders included, with the same paths and names', 'tests/features/MediaFolderBuilderTest.php::it_copies_subfolders_of_media_recursively_keeping_their_paths'],
             ['images-and-media.md', 'No `media/` folder is fine.', 'tests/features/MediaFolderBuilderTest.php::it_respects_if_no_media_folder_is_present_in_project_root'],
             ['images-and-media.md', 'an unchanged file is not rewritten and keeps its modification time', 'tests/features/OwnedWritesTest.php::the_second_build_keeps_foreign_files_removes_stale_owned_files_and_rewrites_nothing_unchanged'],

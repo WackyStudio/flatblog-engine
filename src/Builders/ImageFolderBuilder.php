@@ -120,8 +120,10 @@ class ImageFolderBuilder implements BuilderContract
     }
 
     /**
-     * Whether two images differ in content. Identical copies of one image in
-     * several entities lose nothing when one is dropped.
+     * Whether two images differ, judged by file size alone. Identical copies of
+     * one image in several entities lose nothing when one is dropped, and sites
+     * keep hundreds of them, so hashing every pair made builds several times
+     * slower. Two different images of exactly the same byte size are not reported.
      */
     private function differ(string $a, string $b): bool
     {
@@ -129,24 +131,7 @@ class ImageFolderBuilder implements BuilderContract
             return true;
         }
 
-        return $this->filesystem->fileSize($a) !== $this->filesystem->fileSize($b)
-            || $this->hash($a) !== $this->hash($b);
-    }
-
-    private function hash(string $path): string
-    {
-        $stream = $this->filesystem->readStream($path);
-
-        try {
-            $context = hash_init('xxh128');
-            hash_update_stream($context, $stream);
-
-            return hash_final($context);
-        } finally {
-            if (is_resource($stream)) {
-                fclose($stream);
-            }
-        }
+        return $this->filesystem->fileSize($a) !== $this->filesystem->fileSize($b);
     }
 
     private function warnDropped(string $dropped, string $winner, string $destination)
