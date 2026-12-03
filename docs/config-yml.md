@@ -63,7 +63,7 @@ vite:
 
 ## Gotchas
 
-- **Missing `posts.paginate-lists-at`:** the post index (`/<prefix>/`) lists every post on one page. A value that is not a whole number of 1 or more does the same and raises a site warning.
+- **Missing `posts.paginate-lists-at`:** the post index (`/<prefix>/`) lists every post on one page. A value that is not a number of 1 or more does the same and raises a site warning; a fraction paginates by its whole part (`2.5` is 2).
 - **Missing `posts.prefix`:** single posts get no prefix (`/news/hello/`), while the index, category pages and category list use `posts/` (`/posts/news/`). The sitemap lists the index and category list under `posts/` too. Always set a prefix. An empty `prefix: ''` puts the lists at the root, and the sitemap then lists `https://example.com/` and `https://example.com//categories`.
 - **Missing `posts.templates`:** the build fails with one message naming the missing keys, e.g. `config.yml has no posts.templates.all-posts`. `single` and `single-category` are needed once there is a post.
 - **`pages.frontpage` with non-ASCII capitals** (`Æbler` for `pages/æbler`) never matches, because only ASCII letters are lowercased. No page is built as `/` then, and the page keeps its own URL.

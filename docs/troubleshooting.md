@@ -33,7 +33,7 @@ Find the message or the symptom, then the cause. A failed build never changes `b
 
 | Symptom | Cause | Fix |
 |---|---|---|
-| `/blog/` lists every post on one page | No `posts.paginate-lists-at`, or not a whole number of 1 or more | Set it, e.g. `10` |
+| `/blog/` lists every post on one page | No `posts.paginate-lists-at`, or not a number of 1 or more | Set it, e.g. `10` |
 | Posts at `/news/x/` but lists at `/posts/` | No `posts.prefix` | Set it |
 | The front page is missing | `pages.frontpage` doesn't match a page path (only ASCII case is ignored) | `frontpage: home` |
 | A page's URL has spaces or capitals | Page folders are only lowercased (ASCII) | Rename the folder |

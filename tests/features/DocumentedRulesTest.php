@@ -131,7 +131,7 @@ class DocumentedRulesTest extends TestCase
 
     public static function invalidPerPage(): array
     {
-        return ['zero' => [0], 'negative' => [-1], 'fraction' => [2.5], 'text' => ['ten'], 'boolean' => [true]];
+        return ['zero' => [0], 'negative' => [-1], 'below one' => [0.5], 'text' => ['ten'], 'boolean' => [true]];
     }
 
     #[Test]
@@ -148,7 +148,20 @@ class DocumentedRulesTest extends TestCase
         $entries = $this->app->getContainer()[BuildDiagnostics::class]->siteEntries();
         $this->assertCount(1, $entries);
         $this->assertSame('config.yml', $entries[0]['location']);
-        $this->assertStringContainsString('posts.paginate-lists-at must be a whole number of 1 or more', $entries[0]['message']);
+        $this->assertStringContainsString('posts.paginate-lists-at must be a number of 1 or more', $entries[0]['message']);
+    }
+
+    #[Test]
+    public function a_fractional_paginate_lists_at_paginates_by_its_whole_part_as_before()
+    {
+        $output = $this->stage([
+            'config.yml' => $this->config(['posts' => ['paginate-lists-at' => 1.5]]),
+            'pages' => $this->homePage(),
+            'posts' => ['News' => ['one' => $this->post('One'), 'two' => $this->post('Two', "'2024-01-03'")]],
+        ]);
+
+        $this->assertSame(['Two'], $this->json($output, 'blog/index.html')['posts']);
+        $this->assertSame([], $this->app->getContainer()[BuildDiagnostics::class]->siteEntries());
     }
 
     #[Test]

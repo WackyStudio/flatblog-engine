@@ -210,12 +210,14 @@ class PostsBuilder implements BuilderContract
             return null;
         }
 
-        if ((is_int($perPage) || is_string($perPage)) && filter_var($perPage, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]) !== false) {
+        // Any number of 1 or more paginates, truncated as the old chunk() did
+        // (`10.0` and `'10'` are 10, `2.5` is 2), so old settings keep their output.
+        if ((is_int($perPage) || is_float($perPage) || is_string($perPage)) && is_numeric($perPage) && (int) $perPage >= 1) {
             return (int) $perPage;
         }
 
         if ($this->diagnostics !== null) {
-            $this->diagnostics->warn('posts.paginate-lists-at must be a whole number of 1 or more; the post index is built as one page', 'config.yml');
+            $this->diagnostics->warn('posts.paginate-lists-at must be a number of 1 or more; the post index is built as one page', 'config.yml');
         }
 
         return null;
