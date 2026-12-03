@@ -119,7 +119,7 @@ class SiteChecker
             return null;
         }
 
-        foreach ($this->validator->validate($this->schema->config(), $config) as $violation) {
+        foreach ($this->validator->validate($this->schema->configFile(), $config) as $violation) {
             // The image pipeline reports its own config problems while staging.
             if (($violation['path'][0] ?? null) === 'images') {
                 continue;

@@ -33,10 +33,10 @@ final class SiteSchema
      */
     public function all(): array
     {
-        return ['config' => $this->config(), 'page' => $this->page(), 'post' => $this->post()];
+        return ['config' => $this->configFile(), 'page' => $this->page(), 'post' => $this->post()];
     }
 
-    public function config(): array
+    public function configFile(): array
     {
         $template = ['type' => 'string', 'description' => 'A Blade view name, e.g. posts.single for resources/views/posts/single.blade.php.'];
 
