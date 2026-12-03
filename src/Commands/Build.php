@@ -5,6 +5,7 @@ use InvalidArgumentException;
 use Symfony\Component\Console\Output\OutputInterface;
 use WackyStudio\Flatblog\Builders\BuildRunner;
 use WackyStudio\Flatblog\Reporting\Reporters;
+use WackyStudio\Flatblog\Vite\ViteMode;
 
 class Build
 {
@@ -17,11 +18,17 @@ class Build
      * accepted so watchers can use it now; the build is still a full one, and
      * only files whose content changed are written.
      *
+     * `--vite=dev` lets `@vite(...)` point at the Vite dev server named in the hot
+     * file. Without it (or with `--vite=build`) the hot file is ignored and Vite's
+     * manifest is used.
+     *
      * @return int 0, or 1 when --strict found site issues. Exceptions keep the console's exit code.
      */
-    public function build(OutputInterface $output, BuildRunner $runner, Reporters $reporters,
-        $strict = false, $dryRun = false, $clean = false, $json = false, $changed = false, $paths = [])
+    public function build(OutputInterface $output, BuildRunner $runner, Reporters $reporters, ViteMode $viteMode,
+        $strict = false, $dryRun = false, $clean = false, $json = false, $changed = false, $paths = [], $vite = null)
     {
+        $viteMode->set($vite);
+
         if (!$changed && $paths !== []) {
             throw new InvalidArgumentException('Paths are only accepted after --changed.');
         }

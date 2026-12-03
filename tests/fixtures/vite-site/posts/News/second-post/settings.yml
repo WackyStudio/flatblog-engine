@@ -1,0 +1,13 @@
+title: 'Second post'
+summary: 'Summary of Second post.'
+image: /images/second-post.png
+thumbnail: /images/second-post.png
+alt: 'Second post'
+content: file:content.md
+date: '2024-02-03'
+featured_post: false
+seo_title: 'SEO second-post'
+seo_description: 'SEO description of second-post'
+seo_keywords: 'vite, fixture'
+fb_url: 'https://vite-fixture.example/second-post'
+header_image: /images/second-post.png

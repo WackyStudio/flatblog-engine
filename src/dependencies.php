@@ -47,6 +47,9 @@ use WackyStudio\Flatblog\Site\Site;
 use WackyStudio\Flatblog\Templates\CompiledViews;
 use WackyStudio\Flatblog\Templates\LegacyBladeDirectives;
 use WackyStudio\Flatblog\Templates\TemplateRenderer;
+use WackyStudio\Flatblog\Templates\ViteDirective;
+use WackyStudio\Flatblog\Vite\ViteMode;
+use WackyStudio\Flatblog\Vite\ViteTags;
 use WackyStudio\Flatblog\Watch\RestartRule;
 use WackyStudio\Flatblog\Watch\WatchLoop;
 
@@ -208,7 +211,23 @@ return function (Container $container) {
     BladeInstance::class => function($container){
         $viewPath = $container['CWD'] . '/resources/views';
         $cachePath = $container['CWD'] . '/temp';
-        return new BladeInstance($viewPath, $cachePath, new LegacyBladeDirectives());
+        // @vite is the one directive beyond Blade 5.2's; it registers ahead of LegacyBladeDirectives.
+        $blade = new BladeInstance($viewPath, $cachePath, new LegacyBladeDirectives(new ViteDirective()));
+        $blade->share(ViteDirective::SHARED, $container[ViteTags::class]);
+        return $blade;
+    },
+    // --vite= of this process (see the Build and Watch commands).
+    ViteMode::class => function(){
+        return new ViteMode;
+    },
+    // config.yml `vite:` is read lazily, only when a template uses @vite, and only when config.yml exists.
+    ViteTags::class => function($container){
+        return new ViteTags($container[Filesystem::class], $container[ViteMode::class], function () use ($container) {
+            if (!$container[Filesystem::class]->fileExists('config.yml')) {
+                return [];
+            }
+            return $container['config']->get('vite') ?? [];
+        });
     },
 
 
@@ -261,6 +280,8 @@ return function (Container $container) {
     // - PostsBuilder, PagesBuilder, TemplateRenderer, BladeInstance: Blade's view
     //   factory caches view paths and compiled-view checks, so each build gets a
     //   fresh one and sees templates as they are now.
+    // - ViteTags: one per BladeInstance, so every build reads the hot file and
+    //   Vite's manifest again.
     // - markdownParser, MarkdownContentParser, CommonMarkContentParser: a parser
     //   per Markdown file, as before; ParsedownExtra keeps state between texts.
     // - Commands and makers: built once per command anyway.
@@ -272,6 +293,7 @@ return function (Container $container) {
         PagesBuilder::class,
         TemplateRenderer::class,
         BladeInstance::class,
+        ViteTags::class,
         'markdownParser',
         MarkdownContentParser::class,
         CommonMarkContentParser::class,
