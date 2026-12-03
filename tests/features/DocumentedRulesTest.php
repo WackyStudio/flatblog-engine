@@ -12,6 +12,7 @@ use WackyStudio\Flatblog\Exceptions\FileReferencedInSettingsNotFoundException;
 use WackyStudio\Flatblog\Exceptions\ImportedFileInSettingsFileNotFound;
 use WackyStudio\Flatblog\Exceptions\InvalidDateGivenInSettingsFileException;
 use WackyStudio\Flatblog\Exceptions\PostIsMissingContentException;
+use WackyStudio\Flatblog\Exceptions\PostIsMissingSettingException;
 use WackyStudio\Flatblog\Core\Config;
 use WackyStudio\Flatblog\Output\BuildOutput;
 use WackyStudio\Flatblog\Templates\LegacyBladeDirectives;
@@ -553,7 +554,9 @@ class DocumentedRulesTest extends TestCase
         $post = $this->post('One');
         $post['settings.yml'] = preg_replace("/^{$key}: .*\n?/m", '', $post['settings.yml']);
 
-        $this->expectExceptionMessage($message);
+        // Every missing key is a PostIsMissingSettingException that names the post's settings file.
+        $this->expectException(PostIsMissingSettingException::class);
+        $this->expectExceptionMessage("{$message}: posts/News/one/settings.yml");
         $this->stage(['config.yml' => $this->config(), 'pages' => $this->homePage(), 'posts' => ['News' => ['one' => $post]]]);
     }
 

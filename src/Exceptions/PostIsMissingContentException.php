@@ -1,7 +1,7 @@
 <?php
 namespace WackyStudio\Flatblog\Exceptions;
 
-class PostIsMissingContentException extends \RuntimeException
+class PostIsMissingContentException extends PostIsMissingSettingException
 {
 
 }

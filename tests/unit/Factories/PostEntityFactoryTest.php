@@ -135,7 +135,7 @@ class PostEntityFactoryTest extends TestCase
             $postEntity = $factory->make($rawEntity);
         }catch (PostIsMissingTitleException $e)
         {
-            $this->assertEquals('Post is missing title', $e->getMessage());
+            $this->assertEquals('Post is missing title: posts/subject/test/settings.yml', $e->getMessage());
             return;
         }
 
@@ -159,7 +159,7 @@ class PostEntityFactoryTest extends TestCase
             $postEntity = $factory->make($rawEntity);
         }catch (PostIsMissingSummaryException $e)
         {
-            $this->assertEquals('Post is missing summary', $e->getMessage());
+            $this->assertEquals('Post is missing summary: posts/subject/test/settings.yml', $e->getMessage());
             return;
         }
 
@@ -184,7 +184,7 @@ class PostEntityFactoryTest extends TestCase
         try{
             $postEntity = $factory->make($rawEntity);
         }catch(PostIsMissingContentException $e){
-            $this->assertEquals('Post is missing content', $e->getMessage());
+            $this->assertEquals('Post is missing content: posts/subject/test/settings.yml', $e->getMessage());
             return;
         }
 
@@ -207,7 +207,7 @@ class PostEntityFactoryTest extends TestCase
         try{
             $postEntity = $factory->make($rawEntity);
         }catch (PostIsMissingImageException $e) {
-            $this->assertEquals('Post is missing image', $e->getMessage());
+            $this->assertEquals('Post is missing image: posts/subject/test/settings.yml', $e->getMessage());
             return;
         }
 

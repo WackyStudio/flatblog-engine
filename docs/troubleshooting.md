@@ -16,7 +16,7 @@ Find the message or the symptom, then the cause. A failed build never changes `b
 |---|---|---|
 | `Unable to read file from location: config.yml` | Not run in the site root, or no `config.yml` | `cd` to the folder with `config.yml` |
 | `Page is missing template` | A page's `settings.yml` has no `template:` | Add `template: <view>` |
-| `Post is missing <key>` | A required post key is missing or `null` | Add it; list in [settings-yml.md](settings-yml.md) |
+| `Post is missing <key>: <post>/settings.yml` | A required post key is missing or `null` in that file | Add it; list in [settings-yml.md](settings-yml.md) |
 | `Invalid date given in settings file for <post>` | `date:` unquoted or not a date | `date: '2024-03-01'` |
 | `Invalid relations array given in settings file for <post>` | `related:` is not a list | `related:` then `  - folder-name` |
 | `Could not find <x> file referenced in settings for <entry>` | Wrong `file:` path, or text that contains `file:` | Fix the path; reword text (see [references.md](references.md)) |
