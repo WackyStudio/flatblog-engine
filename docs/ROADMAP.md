@@ -2,7 +2,7 @@
 
 The goal is to bring flatblog-engine into 2027 as a **pure-PHP** engine. That means current dependencies, a cleaner architecture, measured performance, and better file and image handling, all without changing what existing sites produce.
 
-The rules every wave must follow are in [CLAUDE.md](../CLAUDE.md).
+The rules every wave must follow are in [AGENTS.md](../AGENTS.md) (`CLAUDE.md` imports it).
 
 ## Decisions
 
@@ -247,7 +247,7 @@ Each wave is one branch off `modernize`, in its own worktree session. Thomas mer
 - **Compat extension** reproduces Parsedown where sites depend on it: bare `http(s)://` linking, merged adjacent quotes, entities as written, `~~` only, emphasis Parsedown accepted without flanking rules (`** text**`), code blocks without the trailing newline (blank-line runs collapse to one), link destinations as written (not percent-encoded), and an HTML block right after a list or quote staying inside it. `ParsedownCompatTest` checks each against the real ParsedownExtra.
 - **Not supported (Markdown Extra):** abbreviations (`*[HTML]: …`) and `markdown="1"` on HTML blocks. No corpus site uses them; a site that does sets `markdown: parsedown`. Footnote bodies render as HTML instead of escaped text (the known bug, fixed).
 - **Golden:** the 12 corpus sites (main + extra) are identical or equivalent after `compare --html-normalize` against the Parsedown references. The fixture differs only by footnotes, abbreviations and `markdown="1"`. `reference-wave6` no longer matches the default output, so the next reference is built after this merges.
-- **Invariant 2** (default reproduces old output) has an explicit exception for this switch, see `CLAUDE.md`.
+- **Invariant 2** (default reproduces old output) has an explicit exception for this switch, see `AGENTS.md`.
 
 
 ### Wave 6: Safe builds and correct paths (B), runs right after Wave 2

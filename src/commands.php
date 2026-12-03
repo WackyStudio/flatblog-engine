@@ -1,5 +1,9 @@
 <?php
 
+$app->command('agents:init [--force] [--json]', WackyStudio\Flatblog\Commands\AgentsInit::class)->descriptions('Write AGENTS.md, CLAUDE.md and a Claude Code skill for coding agents into the site', [
+    '--force' => 'Replace files that already exist (they are kept otherwise)',
+    '--json' => 'One JSON document on stdout',
+]);
 $app->command('build [--strict] [--dry-run] [--clean] [--json] [--changed] [--vite=] [paths]*', [WackyStudio\Flatblog\Commands\Build::class, 'build'])->descriptions('Build Project', [
     '--strict' => 'Fail (exit 1) without touching build/ if the build reports any site warning',
     '--dry-run' => 'Build in memory, print what would change and the diagnostics, write nothing',
