@@ -16,3 +16,9 @@ $app->command('watch [--stdio] [--vite=]', [WackyStudio\Flatblog\Commands\Watch:
 $app->command('create:page name [--template=] [--parent=]', WackyStudio\Flatblog\Commands\CreatePage::class)->descriptions('Create a new page');
 $app->command('create:post category name', WackyStudio\Flatblog\Commands\CreatePost::class)->descriptions('Create a new post');
 $app->command('new name', WackyStudio\Flatblog\Commands\NewProject::class)->descriptions('Create a new Flatblog Project');
+
+// Agent-ready commands (docs/cli.md). Each takes --json: one JSON document on stdout (docs/cli-json.md).
+$app->command('check [--strict] [--json]', WackyStudio\Flatblog\Commands\Check::class)->descriptions('Validate the site without writing to build/: diagnostics with file:line and a fix hint', [
+    '--strict' => 'Also exit 1 on site warnings, notices and deprecations',
+    '--json' => 'One JSON document on stdout (docs/cli-json.md)',
+]);

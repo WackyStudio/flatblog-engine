@@ -86,7 +86,7 @@ class BuildDiagnostics
         }
 
         $template = $this->sourceTemplate($file);
-        $location = $template ?? $this->relative($file) . ':' . $line;
+        $location = $this->locationOf($file, $line);
         $key = $severity . "\0" . $message . "\0" . $location;
 
         if (!isset($this->entries[$key])) {
@@ -108,6 +108,16 @@ class BuildDiagnostics
         }
 
         return true;
+    }
+
+    /**
+     * Where an issue raised at $file:$line is reported: the source template for
+     * a compiled view, otherwise `file:line` (see relative()). Also used by
+     * `flatblog check` to place exceptions.
+     */
+    public function locationOf(string $file, int $line): string
+    {
+        return $this->sourceTemplate($file) ?? $this->relative($file) . ':' . $line;
     }
 
     /**
