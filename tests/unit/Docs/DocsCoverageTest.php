@@ -31,7 +31,9 @@ class DocsCoverageTest extends PHPUnit\Framework\TestCase
             ['config-yml.md', '`$config->get(\'dot.path\')`', 'tests/unit/Core/ConfigTest.php::it_gets_config_values_by_dot_notations'],
             ['config-yml.md', 'the first value wins, unless it is empty (`null`)', 'tests/unit/Settings/LegacyYamlTest.php::a_later_value_replaces_an_earlier_null_and_keeps_its_position'],
             ['config-yml.md', 'An unknown `markdown` value stops the build', 'tests/unit/Parsers/CommonMarkContentParserTest.php::an_unknown_parser_name_fails_with_a_clear_message'],
-            ['config-yml.md', 'the post index (`/<prefix>/`) silently disappears', "{$rules}::without_paginate_lists_at_the_posts_index_is_not_built"],
+            ['config-yml.md', 'the post index (`/<prefix>/`) lists every post on one page', "{$rules}::without_paginate_lists_at_the_posts_index_is_one_page"],
+            ['config-yml.md', 'does the same and raises a site warning', "{$rules}::a_paginate_lists_at_that_cannot_paginate_warns_and_builds_one_index_page"],
+            ['config-yml.md', 'one message naming the missing keys', "{$rules}::missing_post_templates_fail_with_one_message_naming_the_keys_needed"],
             ['config-yml.md', 'single posts get no prefix (`/news/hello/`)', "{$rules}::without_a_prefix_single_posts_have_none_while_lists_use_posts_and_the_sitemap_breaks"],
             ['config-yml.md', '`pages.frontpage` with capitals** (`Home`) never matches', "{$rules}::a_frontpage_with_capitals_never_matches_because_page_urls_are_lowercase"],
             ['config-yml.md', '`skip-sitemap: \'true\'` (a quoted string) does not skip', "{$rules}::only_the_boolean_true_skips_the_sitemap"],
@@ -168,7 +170,7 @@ class DocsCoverageTest extends PHPUnit\Framework\TestCase
             ['agents.md', 'a skill that triggers on work on pages, posts, settings, templates and images', 'tests/features/AgentsInitTest.php::the_skill_has_frontmatter_that_triggers_on_site_work'],
 
             // troubleshooting.md
-            ['troubleshooting.md', '`View [] not found.`', "{$rules}::a_site_without_posts_still_needs_post_templates_and_gets_an_empty_index_and_category_list"],
+            ['troubleshooting.md', '`config.yml has no posts.templates.<key>`', "{$rules}::missing_post_templates_fail_with_one_message_naming_the_keys_needed"],
             ['troubleshooting.md', '`Unable to parse at line N (near "…")`', "{$rules}::imports_do_not_nest"],
         ];
     }

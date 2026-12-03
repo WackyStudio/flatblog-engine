@@ -24,7 +24,7 @@ Find the message or the symptom, then the cause. A failed build never changes `b
 | a bare path, e.g. `pages/about/meta.yml` | `@import(...)` names a file that doesn't exist (also inside a `#` comment) | Fix or remove the import |
 | `Unable to parse at line N (near "…")` | YAML syntax: a value starting with `@`, `:` or `#`, a tab, bad indentation, or a nested `@import` | Quote the value; use spaces; one level of imports |
 | `View [x] not found.` | A `template:`, `@include` or `@extends` names a view that doesn't exist | Check `resources/views/` and dots for folders |
-| `View [] not found.` | `posts.templates` missing in `config.yml` | Add all four templates ([config-yml.md](config-yml.md)) |
+| `config.yml has no posts.templates.<key>` | `posts.templates` (or one key of it) missing in `config.yml` | Add all four templates ([config-yml.md](config-yml.md)) |
 | `config.yml: unknown markdown parser "…"` | Bad `markdown:` value | `commonmark` or `parsedown` |
 | `Call to undefined function app()` | `@lang`, `@can`, `@choice` or `@inject` in a template | Plain PHP instead ([templates.md](templates.md)) |
 | `syntax error, unexpected end of file` (in a view) | Unclosed `@if`/`@foreach`/`@section`, or `@empty(...)` outside `@forelse` | Close the block; use `@if(empty(...))` |
@@ -33,7 +33,7 @@ Find the message or the symptom, then the cause. A failed build never changes `b
 
 | Symptom | Cause | Fix |
 |---|---|---|
-| `/blog/` (the post index) is missing | No `posts.paginate-lists-at` | Set it |
+| `/blog/` lists every post on one page | No `posts.paginate-lists-at`, or not a whole number of 1 or more | Set it, e.g. `10` |
 | Posts at `/news/x/` but lists at `/posts/` | No `posts.prefix` | Set it |
 | The front page is missing | `pages.frontpage` doesn't match the lowercase page path | `frontpage: home` |
 | A page's URL has spaces or capitals | Page folders are only lowercased (ASCII) | Rename the folder |

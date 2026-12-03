@@ -6,6 +6,8 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use WackyStudio\Flatblog\Builders\Builder;
 use WackyStudio\Flatblog\Core\ApplicationFactory;
+use WackyStudio\Flatblog\Diagnostics\BuildDiagnostics;
+use WackyStudio\Flatblog\Exceptions\PostTemplatesMissingException;
 use WackyStudio\Flatblog\Exceptions\FileReferencedInSettingsNotFoundException;
 use WackyStudio\Flatblog\Exceptions\ImportedFileInSettingsFileNotFound;
 use WackyStudio\Flatblog\Exceptions\InvalidDateGivenInSettingsFileException;
@@ -110,17 +112,56 @@ class DocumentedRulesTest extends TestCase
     // docs/config-yml.md
 
     #[Test]
-    public function without_paginate_lists_at_the_posts_index_is_not_built()
+    public function without_paginate_lists_at_the_posts_index_is_one_page()
     {
         $output = $this->stage([
             'config.yml' => $this->config([], ['posts.paginate-lists-at']),
             'pages' => $this->homePage(),
-            'posts' => ['News' => ['one' => $this->post('One')]],
+            'posts' => ['News' => ['one' => $this->post('One'), 'two' => $this->post('Two', "'2024-01-03'")]],
         ]);
 
-        $this->assertFalse($output->has('blog/index.html'));
+        $this->assertSame(['Two', 'One'], $this->json($output, 'blog/index.html')['posts']);
+        $this->assertNotContains('currentPage', $this->json($output, 'blog/index.html')['vars']);
+        $this->assertFalse($output->has('blog/page/2/index.html'));
         $this->assertTrue($output->has('blog/news/one/index.html'));
         $this->assertTrue($output->has('blog/categories/index.html'));
+        $this->assertTrue($this->app->getContainer()[BuildDiagnostics::class]->isClean());
+    }
+
+    public static function invalidPerPage(): array
+    {
+        return ['zero' => [0], 'negative' => [-1], 'fraction' => [2.5], 'text' => ['ten'], 'boolean' => [true]];
+    }
+
+    #[Test]
+    #[DataProvider('invalidPerPage')]
+    public function a_paginate_lists_at_that_cannot_paginate_warns_and_builds_one_index_page($value)
+    {
+        $output = $this->stage([
+            'config.yml' => $this->config(['posts' => ['paginate-lists-at' => $value]]),
+            'pages' => $this->homePage(),
+            'posts' => ['News' => ['one' => $this->post('One'), 'two' => $this->post('Two', "'2024-01-03'")]],
+        ]);
+
+        $this->assertSame(['Two', 'One'], $this->json($output, 'blog/index.html')['posts']);
+        $entries = $this->app->getContainer()[BuildDiagnostics::class]->siteEntries();
+        $this->assertCount(1, $entries);
+        $this->assertSame('config.yml', $entries[0]['location']);
+        $this->assertStringContainsString('posts.paginate-lists-at must be a whole number of 1 or more', $entries[0]['message']);
+    }
+
+    #[Test]
+    public function a_quoted_paginate_lists_at_still_paginates()
+    {
+        $output = $this->stage([
+            'config.yml' => $this->config(['posts' => ['paginate-lists-at' => '1']]),
+            'pages' => $this->homePage(),
+            'posts' => ['News' => ['one' => $this->post('One'), 'two' => $this->post('Two', "'2024-01-03'")]],
+        ]);
+
+        $this->assertSame(['Two'], $this->json($output, 'blog/index.html')['posts']);
+        $this->assertSame(['One'], $this->json($output, 'blog/page/2/index.html')['posts']);
+        $this->assertTrue($this->app->getContainer()[BuildDiagnostics::class]->isClean());
     }
 
     #[Test]
@@ -153,21 +194,42 @@ class DocumentedRulesTest extends TestCase
 
         $this->assertSame([], $this->json($output, 'blog/index.html')['posts']);
         $this->assertTrue($output->has('blog/categories/index.html'));
+    }
 
-        // The engine warns (array offset on null) and Blade then fails: "View [] not found".
-        $this->expectException(\InvalidArgumentException::class);
-        $this->expectExceptionMessage('View [] not found');
-        set_error_handler(function () {
+    #[Test]
+    public function missing_post_templates_fail_with_one_message_naming_the_keys_needed()
+    {
+        $warnings = [];
+        set_error_handler(function ($severity, $message) use (&$warnings) {
+            $warnings[] = $message;
+
             return true;
-        }, E_WARNING);
+        });
+
         try {
-            $this->stage([
-                'config.yml' => $this->config([], ['posts.templates']),
-                'pages' => $this->homePage(),
-            ]);
+            try {
+                $this->stage(['config.yml' => $this->config([], ['posts.templates']), 'pages' => $this->homePage()]);
+                $this->fail('A site without posts.templates built');
+            } catch (PostTemplatesMissingException $e) {
+                // Without posts only the index and the category list are rendered.
+                $this->assertSame('config.yml has no posts.templates.all-posts. Add it under posts.templates: the name of a view in resources/views.', $e->getMessage());
+            }
+
+            try {
+                $this->stage([
+                    'config.yml' => $this->config([], ['posts.templates.single', 'posts.templates.single-category']),
+                    'pages' => $this->homePage(),
+                    'posts' => ['News' => ['one' => $this->post('One')]],
+                ]);
+                $this->fail('A post built without posts.templates.single');
+            } catch (PostTemplatesMissingException $e) {
+                $this->assertSame('config.yml has no posts.templates.single. Add it under posts.templates: the name of a view in resources/views.', $e->getMessage());
+            }
         } finally {
             restore_error_handler();
         }
+
+        $this->assertSame([], $warnings);
     }
 
     #[Test]

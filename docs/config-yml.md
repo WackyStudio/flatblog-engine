@@ -13,7 +13,7 @@
 | `posts.templates.all-posts` | yes | none | View for the post index and its pages. |
 | `posts.templates.single-category` | yes | none | View for one category. |
 | `posts.templates.all-categories` | yes | none | View for the list of categories. |
-| `posts.paginate-lists-at` | yes | none | Posts per index page. The index is split into pages when there are more posts than this. |
+| `posts.paginate-lists-at` | no | one page | Posts per index page. The index is split into pages when there are more posts than this. |
 | `pages.frontpage` | no | none | The page built as `/` (`build/index.html`). See [urls.md](urls.md). |
 | `markdown` | no | `commonmark` | `commonmark` or `parsedown`. See [markdown.md](markdown.md). |
 | `images` | no | off | Opt-in image pipeline. See [images.md](images.md). |
@@ -63,9 +63,9 @@ vite:
 
 ## Gotchas
 
-- **Missing `posts.paginate-lists-at`:** the post index (`/<prefix>/`) silently disappears from the build. Set it on every site.
+- **Missing `posts.paginate-lists-at`:** the post index (`/<prefix>/`) lists every post on one page. A value that is not a whole number of 1 or more does the same and raises a site warning.
 - **Missing `posts.prefix`:** single posts get no prefix (`/news/hello/`), while the index, category pages and category list use `posts/` (`/posts/news/`). The sitemap then lists `https://example.com/` and `https://example.com//categories`. Always set a prefix.
-- **Missing `posts.templates`:** the build fails with `View [] not found`.
+- **Missing `posts.templates`:** the build fails with one message naming the missing keys, e.g. `config.yml has no posts.templates.all-posts`. `single` and `single-category` are needed once there is a post.
 - **`pages.frontpage` with capitals** (`Home`) never matches, because page URLs are lowercased. No page is built as `/` then, and the page keeps its own URL.
 - `skip-sitemap: 'true'` (a quoted string) does not skip the sitemap.
 - `site-domain` with a trailing slash gives `//` in every sitemap URL.

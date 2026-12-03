@@ -54,7 +54,7 @@ final class SiteSchema
                     'required' => ['templates'],
                     'properties' => [
                         'prefix' => ['type' => 'string', 'description' => 'URL prefix of posts, lists and categories, e.g. blog. Lists and categories use posts when unset.'],
-                        'paginate-lists-at' => ['type' => 'integer', 'minimum' => 1, 'description' => 'Posts per list page; more posts add /<prefix>/page/2/ and so on.'],
+                        'paginate-lists-at' => ['type' => 'integer', 'minimum' => 1, 'description' => 'Posts per list page; more posts add /<prefix>/page/2/ and so on. Unset: one list page.'],
                         'templates' => [
                             'type' => 'object',
                             'required' => ['all-posts', 'all-categories'],
