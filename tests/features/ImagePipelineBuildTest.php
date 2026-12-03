@@ -150,8 +150,8 @@ class ImagePipelineBuildTest extends TestCase
 
         $this->assertSame(0, $exitCode);
         $this->assertSame([
-            'images/hero-1600w.webp', 'images/hero-480w.jpg', 'images/hero-480w.webp', 'images/hero-960w.jpg', 'images/hero-960w.webp', 'images/hero.jpg',
-            'images/launch-1000w.webp', 'images/launch-480w.png', 'images/launch-480w.webp', 'images/launch-960w.png', 'images/launch-960w.webp', 'images/launch.png',
+            'images/hero-480w.jpg', 'images/hero-480w.jpg.webp', 'images/hero-960w.jpg', 'images/hero-960w.jpg.webp', 'images/hero.jpg', 'images/hero.jpg.webp',
+            'images/launch-480w.png', 'images/launch-480w.png.webp', 'images/launch-960w.png', 'images/launch-960w.png.webp', 'images/launch.png', 'images/launch.png.webp',
             'images/logo.svg',
         ], array_values(array_filter($this->written($events), function ($path) {
             return strpos($path, 'images/') === 0;
@@ -159,7 +159,7 @@ class ImagePipelineBuildTest extends TestCase
         $this->assertSame('jpeg 480 q80 o1 from ' . md5(FakeImageDriver::png(1600, 900)), $filesystem->read('build/images/hero-480w.jpg'));
 
         $html = $filesystem->read('build/index.html');
-        $this->assertStringContainsString('srcset="/images/hero-480w.webp 480w, /images/hero-960w.webp 960w, /images/hero-1600w.webp 1600w"', $html);
+        $this->assertStringContainsString('srcset="/images/hero-480w.jpg.webp 480w, /images/hero-960w.jpg.webp 960w, /images/hero.jpg.webp 1600w"', $html);
         $this->assertStringContainsString('srcset="/images/hero-480w.jpg 480w, /images/hero-960w.jpg 960w, /images/hero.jpg 1600w"', $html);
 
         $processed = $this->select($events, 'ImageProcessed');
@@ -195,7 +195,7 @@ class ImagePipelineBuildTest extends TestCase
 
         $deleted = array_column($this->select($events, 'FileDeleted'), 'path');
         sort($deleted);
-        $this->assertSame(['images/hero-960w.jpg', 'images/hero-960w.webp', 'images/launch-960w.png', 'images/launch-960w.webp'], $deleted);
+        $this->assertSame(['images/hero-960w.jpg', 'images/hero-960w.jpg.webp', 'images/launch-960w.png', 'images/launch-960w.png.webp'], $deleted);
         $this->assertSame(0, $this->driver->encoded(), 'The 480 and full-size variants were cached');
         $index = json_decode($filesystem->read(VariantCache::INDEX), true);
         $this->assertCount(6, $index);

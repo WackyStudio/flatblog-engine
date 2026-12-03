@@ -112,10 +112,10 @@ class ImageCatalogTest extends PHPUnit\Framework\TestCase
 
         $this->assertSame([
             ['images/hero-480w.jpg', 480, 'jpeg'],
-            ['images/hero-480w.webp', 480, 'webp'],
+            ['images/hero-480w.jpg.webp', 480, 'webp'],
             ['images/hero-960w.jpg', 960, 'jpeg'],
-            ['images/hero-960w.webp', 960, 'webp'],
-            ['images/hero-1600w.webp', 1600, 'webp'],
+            ['images/hero-960w.jpg.webp', 960, 'webp'],
+            ['images/hero.jpg.webp', 1600, 'webp'],
         ], $variants);
 
         // One decode for all of them, resized ones with a width, the full-size one without.
@@ -189,7 +189,7 @@ class ImageCatalogTest extends PHPUnit\Framework\TestCase
             $catalog->srcset('/images/posts/News/launch/hero.jpg')
         );
         $this->assertSame(
-            '/images/pages/about%20us/hero-480w.webp 480w, /images/pages/about%20us/hero-960w.webp 960w, /images/pages/about%20us/hero-1200w.webp 1200w',
+            '/images/pages/about%20us/hero-480w.jpg.webp 480w, /images/pages/about%20us/hero-960w.jpg.webp 960w, /images/pages/about%20us/hero.jpg.webp 1200w',
             $catalog->srcset('images/pages/about us/hero.jpg', 'webp'),
             'Paths are URL-encoded, so a space never splits a candidate'
         );
@@ -235,7 +235,7 @@ class ImageCatalogTest extends PHPUnit\Framework\TestCase
         $this->driver->unsupported = ['avif'];
         $catalog = $this->catalog(['formats' => ['avif', 'webp']]);
 
-        $this->assertSame(['images/hero-1600w.webp'], array_map(function (Variant $variant) {
+        $this->assertSame(['images/hero.jpg.webp'], array_map(function (Variant $variant) {
             return $variant->path;
         }, $catalog->variants('images/hero.jpg')));
         $this->assertSame([], $catalog->variants('images/new.avif'), 'Nor can it read them');
@@ -243,6 +243,40 @@ class ImageCatalogTest extends PHPUnit\Framework\TestCase
         $entries = $this->diagnostics->entries();
         $this->assertSame(['gd cannot write avif: no avif variants are made', 'gd cannot read avif: avif images are copied without variants'], array_column($entries, 'message'));
         $this->assertSame([false, false], array_column($entries, 'site'), '--strict does not fail on a missing codec');
+    }
+
+    #[Test]
+    public function an_image_and_its_hand_made_webp_copy_never_claim_the_same_variant()
+    {
+        $this->filesystem->write('posts/News/launch/images/hero.webp', FakeImageDriver::png(1600, 900, 'webp copy'));
+        $catalog = $this->catalog(['widths' => [480], 'formats' => ['webp']]);
+
+        $paths = function (array $variants) {
+            return array_map(function (Variant $variant) {
+                return $variant->path;
+            }, $variants);
+        };
+
+        $this->assertSame(['images/hero-480w.jpg', 'images/hero-480w.jpg.webp', 'images/hero.jpg.webp'], $paths($catalog->variants('images/hero.jpg')));
+        $this->assertSame(['images/hero-480w.webp'], $paths($catalog->variants('images/hero.webp')));
+        $this->assertSame([], $this->messages());
+    }
+
+    #[Test]
+    public function without_ext_exif_jpegs_with_exif_data_get_no_variants()
+    {
+        $options = ImageOptions::fromConfig(['images' => ['widths' => [200]]]);
+        $this->filesystem->write('posts/News/launch/images/photo.jpeg', self::jpegWithOrientation(400, 300, 6));
+        $this->filesystem->write('posts/News/launch/images/hero.jpg', str_replace('Exif', 'Nope', self::jpegWithOrientation(400, 300, 6)));
+        $catalog = new ImageCatalog(function () {
+            return Listing::contents($this->filesystem, 'posts/News/launch/images');
+        }, $options, $this->driver, new VariantCache($this->filesystem), $this->filesystem, $this->diagnostics, null);
+
+        $this->assertSame([], $catalog->variants('images/photo.jpeg'), 'It could be turned');
+        $this->assertCount(1, $catalog->variants('images/hero.jpg'), 'No EXIF data, nothing to turn');
+        $this->assertSame([['PHP has no exif extension: JPEG photos with EXIF data are copied without variants, which could come out turned', false]], array_map(function ($entry) {
+            return [$entry['message'], $entry['site']];
+        }, $this->diagnostics->entries()));
     }
 
     #[Test]

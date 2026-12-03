@@ -8,6 +8,11 @@ namespace WackyStudio\Flatblog\Images\Drivers;
  */
 class GdDriver implements ImageDriver
 {
+    /**
+     * @var string|null
+     */
+    private $version;
+
     public function name(): string
     {
         return 'gd';
@@ -20,7 +25,7 @@ class GdDriver implements ImageDriver
 
     public function version(): string
     {
-        return 'gd ' . (gd_info()['GD Version'] ?? '?') . ' php ' . PHP_VERSION;
+        return $this->version ??= 'gd ' . (gd_info()['GD Version'] ?? '?') . ' php ' . PHP_VERSION;
     }
 
     public function canDecode(string $format): bool

@@ -37,9 +37,15 @@ class VariantCache
         return $this->filesystem->fileExists($path);
     }
 
+    /**
+     * Written under a temporary name and then moved, so a build stopped
+     * halfway never leaves a truncated entry that later builds would serve.
+     */
     public function put(string $path, string $contents)
     {
-        $this->filesystem->write($path, $contents);
+        $temporary = $path . '.' . bin2hex(random_bytes(4)) . '.tmp';
+        $this->filesystem->write($temporary, $contents);
+        $this->filesystem->move($temporary, $path);
     }
 
     /**

@@ -264,7 +264,7 @@ class WatchProcessTest extends PHPUnit\Framework\TestCase
         $this->assertSame('BuildFinished', end($first)['event']);
         $this->assertContains('posts/News/launch-day/images/launch.png', $variants($first, false));
         $this->assertFileExists($this->site . '/build/images/launch-1w.png');
-        $this->assertFileExists($this->site . '/build/images/launch-2w.webp');
+        $this->assertFileExists($this->site . '/build/images/launch.png.webp');
 
         // Nothing changed: every variant from the cache, nothing written.
         $this->send('{"v":1,"type":"build"}');
@@ -279,7 +279,7 @@ class WatchProcessTest extends PHPUnit\Framework\TestCase
         $this->send('{"v":1,"type":"changed","paths":["' . $image . '"]}');
         $events = $this->events();
         $this->assertSame([$image], $variants($events, false), 'Only the edited image is processed');
-        $this->assertSame(['images/launch-1w.png', 'images/launch-1w.webp', 'images/launch-2w.webp', 'images/launch.png'], $this->paths($events, 'FileWritten'));
+        $this->assertSame(['images/launch-1w.png', 'images/launch-1w.png.webp', 'images/launch.png', 'images/launch.png.webp'], $this->paths($events, 'FileWritten'));
 
         $this->send('{"v":1,"type":"shutdown"}');
         $this->assertSame(0, $this->exitCode());

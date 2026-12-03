@@ -11,6 +11,17 @@ class ImagickDriver implements ImageDriver
 {
     const FORMATS = ['jpeg' => 'JPEG', 'png' => 'PNG', 'webp' => 'WEBP', 'avif' => 'AVIF'];
 
+    /**
+     * Asked once per process: what the library can do never changes while it runs.
+     *
+     * @var string|null
+     */
+    private $version;
+    /**
+     * @var array<string, bool> format => supported
+     */
+    private $supported = [];
+
     public function name(): string
     {
         return 'imagick';
@@ -23,12 +34,12 @@ class ImagickDriver implements ImageDriver
 
     public function version(): string
     {
-        return 'imagick ' . phpversion('imagick') . ' ' . (Imagick::getVersion()['versionString'] ?? '?');
+        return $this->version ??= 'imagick ' . phpversion('imagick') . ' ' . (Imagick::getVersion()['versionString'] ?? '?');
     }
 
     public function canDecode(string $format): bool
     {
-        return $this->available() && isset(self::FORMATS[$format]) && Imagick::queryFormats(self::FORMATS[$format]) !== [];
+        return $this->supported[$format] ??= $this->available() && isset(self::FORMATS[$format]) && Imagick::queryFormats(self::FORMATS[$format]) !== [];
     }
 
     public function canEncode(string $format): bool

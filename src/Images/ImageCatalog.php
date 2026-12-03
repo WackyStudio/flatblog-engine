@@ -79,9 +79,18 @@ class ImageCatalog
      * @var string[] Cache paths used by this build.
      */
     private $used = [];
+    /**
+     * @var callable|null exif_read_data(), or null when ext-exif is missing.
+     */
+    private $readExif;
 
-    public function __construct(callable $listing, ImageOptions $options, ?ImageDriver $driver, VariantCache $cache, Filesystem $filesystem, ?BuildDiagnostics $diagnostics = null)
+    /**
+     * @param callable|false|null $readExif exif_read_data() or a stand-in; null when
+     *                                      unavailable; false to detect ext-exif.
+     */
+    public function __construct(callable $listing, ImageOptions $options, ?ImageDriver $driver, VariantCache $cache, Filesystem $filesystem, ?BuildDiagnostics $diagnostics = null, callable|false|null $readExif = false)
     {
+        $this->readExif = $readExif === false ? (function_exists('exif_read_data') ? 'exif_read_data' : null) : $readExif;
         $this->listing = $listing;
         $this->options = $options;
         $this->driver = $driver;
@@ -244,6 +253,12 @@ class ImageCatalog
             return $this->made[$destination];
         }
 
+        if ($orientation === null) {
+            $this->warn('PHP has no exif extension: JPEG photos with EXIF data are copied without variants, which could come out turned', 'config.yml', false);
+
+            return $this->made[$destination];
+        }
+
         $this->made[$destination]['width'] = $width;
         $requests = $this->requests($destination, $format, $width);
         $sourceHash = hash('xxh128', $blob);
@@ -251,7 +266,7 @@ class ImageCatalog
         $missing = [];
 
         foreach ($requests as $index => $request) {
-            $cachePath = $this->cache->path($this->cacheKey($sourceHash, $request), $request['extension']);
+            $cachePath = $this->cache->path($this->cacheKey($sourceHash, $orientation, $request), $request['extension']);
             $variants[$index] = $request + ['cachePath' => $cachePath, 'processed' => false];
 
             if (!$this->cache->has($cachePath)) {
@@ -292,6 +307,9 @@ class ImageCatalog
      * What to make of one image, narrowest first: each configured width below
      * the image's own (never wider), in its own format and then each
      * configured format, then the full size in each configured format.
+     *
+     * hero.jpg (1600 px) with widths [480] and formats [webp] gives
+     * hero-480w.jpg, hero-480w.jpg.webp and hero.jpg.webp.
      *
      * @return array[] Each with path, width, format, extension, resize.
      */
@@ -337,8 +355,18 @@ class ImageCatalog
         $planned = [];
 
         foreach ($requests as [$size, $wanted, $resize]) {
-            $extension = $wanted === $format ? $ownExtension : $wanted;
-            $path = "{$directory}/{$name}-{$size}w.{$extension}";
+            // Another format keeps the original extension in front of its own
+            // (hero.jpg.webp), so hero.jpg and a hero.webp next to it never
+            // claim the same variant.
+            if ($wanted === $format) {
+                $extension = $ownExtension;
+                $path = "{$directory}/{$name}-{$size}w.{$extension}";
+            } else {
+                $extension = $wanted;
+                $path = $resize
+                    ? "{$directory}/{$name}-{$size}w.{$ownExtension}.{$extension}"
+                    : "{$directory}/{$name}.{$ownExtension}.{$extension}";
+            }
 
             if (isset($this->originals[$path]) || isset($this->claimed[$path])) {
                 $this->warn("variant {$path} is not made: that path is already taken", $this->originals[$destination], true);
@@ -354,15 +382,16 @@ class ImageCatalog
     }
 
     /**
-     * Everything that shapes a variant's bytes. The orientation comes from the
-     * source's content, so the source hash covers it.
+     * Everything that shapes a variant's bytes. The orientation is read from
+     * the source, but how it is read depends on PHP, so it is in the key too.
      */
-    private function cacheKey(string $sourceHash, array $request): string
+    private function cacheKey(string $sourceHash, int $orientation, array $request): string
     {
         return hash('xxh128', json_encode([
             self::PIPELINE_VERSION,
             $this->driver->version(),
             $sourceHash,
+            $orientation,
             $request['resize'] ? $request['width'] : null,
             $request['format'],
             $this->options->quality,
@@ -370,7 +399,8 @@ class ImageCatalog
     }
 
     /**
-     * @return array{int, int, int} Width and height as displayed (after EXIF orientation), and the orientation.
+     * @return array{int, int, int|null} Width and height as displayed (after EXIF
+     *         orientation), and the orientation: null when it cannot be read.
      */
     private function measure(string $blob, string $format): array
     {
@@ -383,15 +413,17 @@ class ImageCatalog
         $orientation = $format === 'jpeg' ? $this->orientation($blob) : 1;
 
         // 5 to 8 are turned a quarter, so width and height swap.
-        return $orientation >= 5 ? [$size[1], $size[0], $orientation] : [$size[0], $size[1], $orientation];
+        return $orientation !== null && $orientation >= 5 ? [$size[1], $size[0], $orientation] : [$size[0], $size[1], $orientation];
     }
 
-    private function orientation(string $blob): int
+    /**
+     * @return int|null 1 to 8; null when the JPEG has EXIF data and ext-exif is missing.
+     */
+    private function orientation(string $blob)
     {
-        if (!function_exists('exif_read_data')) {
-            $this->warn('PHP has no exif extension: JPEG orientation is not read, so photos may come out turned', 'config.yml', false);
-
-            return 1;
+        if ($this->readExif === null) {
+            // Without EXIF data there is no orientation to miss.
+            return strpos(substr($blob, 0, 65536), "Exif\0\0") === false ? 1 : null;
         }
 
         $stream = fopen('php://memory', 'r+');
@@ -400,7 +432,7 @@ class ImageCatalog
 
         try {
             // Broken EXIF is common and harmless: the image is still upright.
-            $exif = @exif_read_data($stream);
+            $exif = @($this->readExif)($stream);
         } catch (\Throwable) {
             $exif = false;
         } finally {
