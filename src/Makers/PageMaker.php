@@ -23,7 +23,31 @@ class PageMaker
         $this->filesystem = $filesystem;
     }
 
-    public function makePageWithName($name, $parentPage = null, $template = null)
+    /**
+     * Write pages/[<parent path>/]<slug>/settings.yml (template, title and
+     * `content: file:content.md`) and its content.md.
+     *
+     * @return string The new page folder, site-relative.
+     */
+    public function makePageWithName($name, $parentPage = null, $template = null, $title = null)
+    {
+        $path = $this->pathFor($name, $parentPage);
+        $title = $title ?? $name;
+
+        $this->writeNewFile($path . '/settings.yml', Yaml::dump([
+            'template' => (!is_null($template)) ? $template : 'the name of your template',
+            'title' => $title,
+            'content' => 'file:content.md',
+        ]));
+        $this->writeNewFile($path . '/content.md', "Write the content of {$title} here.\n");
+
+        return $path;
+    }
+
+    /**
+     * The folder makePageWithName() writes to.
+     */
+    public function pathFor($name, $parentPage = null): string
     {
         if(!$this->filesystem->has('pages'))
         {
@@ -33,11 +57,8 @@ class PageMaker
         $path = (!is_null($parentPage)) ? $this->getPathToParentPage($parentPage) : collect(['pages']);
 
         $path->push(Str::slug($name));
-        $path = $path->implode('/');
 
-        $this->writeNewFile($path . '/settings.yml', Yaml::dump([
-            'template' => (!is_null($template)) ? $template : 'the name of your template'
-        ]));
+        return $path->implode('/');
     }
 
     /**

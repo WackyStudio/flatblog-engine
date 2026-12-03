@@ -63,6 +63,15 @@ use WackyStudio\Flatblog\Cli\PathGuard;
 use WackyStudio\Flatblog\Cli\ProcessRunner;
 use WackyStudio\Flatblog\Cli\Views;
 use WackyStudio\Flatblog\Commands\Check;
+use WackyStudio\Flatblog\Commands\AddImages;
+use WackyStudio\Flatblog\Commands\Delete;
+use WackyStudio\Flatblog\Commands\Explain;
+use WackyStudio\Flatblog\Cli\AfterChange;
+use WackyStudio\Flatblog\Cli\ImageSources;
+use WackyStudio\Flatblog\Commands\ListEntries;
+use WackyStudio\Flatblog\Commands\Schema;
+use WackyStudio\Flatblog\Cli\Explainer;
+use WackyStudio\Flatblog\Cli\SiteIndex;
 use WackyStudio\Flatblog\Schema\SchemaValidator;
 use WackyStudio\Flatblog\Schema\SiteSchema;
 
@@ -320,6 +329,35 @@ return function (Container $container) {
     Check::class => function(){
         return new Check;
     },
+    SiteIndex::class => function($container){
+        return new SiteIndex($container);
+    },
+    Explainer::class => function($container){
+        return new Explainer($container[Filesystem::class], $container[PathGuard::class], $container[Entries::class], $container[Views::class], $container[SiteIndex::class]);
+    },
+    ListEntries::class => function(){
+        return new ListEntries;
+    },
+    Explain::class => function(){
+        return new Explain;
+    },
+    Schema::class => function(){
+        return new Schema;
+    },
+    // Every command that changes the site ends with check and git status.
+    AfterChange::class => function($container){
+        return new AfterChange($container[SiteChecker::class], $container[GitStatus::class]);
+    },
+    // add:images reads its images where they are, usually outside the site; only ever read.
+    ImageSources::class => function($container){
+        return new ImageSources(new Filesystem(new LocalFilesystemAdapter('/')), $container['CWD']);
+    },
+    Delete::class => function(){
+        return new Delete;
+    },
+    AddImages::class => function(){
+        return new AddImages;
+    },
 
     ];
 
@@ -358,6 +396,14 @@ return function (Container $container) {
         Views::class,
         SiteChecker::class,
         Check::class,
+        SiteIndex::class,
+        Explainer::class,
+        ListEntries::class,
+        Explain::class,
+        Schema::class,
+        AfterChange::class,
+        Delete::class,
+        AddImages::class,
     ];
 
     foreach ($services as $id => $service) {
