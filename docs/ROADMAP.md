@@ -52,6 +52,15 @@ Everything lives **outside the repo** in `~/flatblog-golden/`. The repo is publi
 - `PostMaker` writes only 5 of the 12 required keys, so a new post won't build. Fixed in Wave 6; Wave 9's `create:post` also fills them with valid placeholders.
 - `PostEntityFactory.php:81` does not slugify category links. A post in `æbler og øl` links to `/blog/æbler og øl`, but the category page is written to `/blog/aebler-og-oel`, so the link is dead. Found in Wave 0, fixed in Wave 6 (`handleCategoryLink()`, covered by `PathFixesTest`).
 - `MarkdownContentParser` (ParsedownExtra) HTML-escapes footnote bodies (`&lt;p&gt;…`). Fixed by CommonMark (Wave 5, default from Wave 5b); `markdown: parsedown` keeps it. Found in Wave 0.
+- Fixed in the pre-release bug pass (no corpus site's output changes; each has a test):
+  - Without `posts.paginate-lists-at` the post index vanished (`chunk(null)`). Now one unpaginated index; a value that can't paginate does the same with a site warning.
+  - Without `posts.templates`, raw PHP warnings and then `View [] not found`. Now one `PostTemplatesMissingException` naming the missing keys.
+  - `Post is missing <key>` didn't name the post, and the classes didn't match the keys. The message now ends with `<post>/settings.yml`; the four classes share a `PostIsMissingSettingException` base.
+  - `'file: x'` (and `dir:`) looked for ` x`. The path is trimmed.
+  - `pages.frontpage` was compared case-sensitively with the lowercased destination. Now lowercased the same way (ASCII), everywhere it is compared.
+  - Without `posts.prefix` the sitemap listed `domain/` and `domain//categories`. It now uses `posts`, like PostsBuilder; `prefix: ''` keeps its root URLs.
+  - Blade 5.2's `{{ $x or 'default' }}` printed `1`. `LegacyBladeDirectives` restores 5.2's echo defaults (invariant 10).
+  - `create:page --parent` matched any basename under `pages/`, including `images/` folders and files. Now only folders that hold a page.
 
 ## Waves
 
