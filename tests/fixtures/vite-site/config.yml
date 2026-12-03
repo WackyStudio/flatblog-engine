@@ -1,0 +1,16 @@
+# Synthetic site for the Vite plugin's end-to-end test (vite-plugin/test) and the
+# @vite directive's process tests. Not part of the golden corpus.
+site-domain: 'https://vite-fixture.example'
+site-name: 'Vite Fixture'
+
+posts:
+  prefix: blog
+  templates:
+    single: posts.single
+    all-posts: posts.all
+    single-category: categories.single
+    all-categories: categories.all
+  paginate-lists-at: 10
+
+pages:
+  frontpage: home

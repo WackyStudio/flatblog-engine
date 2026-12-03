@@ -1,0 +1,3 @@
+# The Vite plugin is an npm package (vite-plugin-flatblog). Composer installs,
+# such as Netlify builds, never ship it: the engine never depends on Node.
+/vite-plugin export-ignore

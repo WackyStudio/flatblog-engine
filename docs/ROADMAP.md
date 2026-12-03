@@ -224,9 +224,10 @@ Each wave is one branch off `modernize`, in its own worktree session. Thomas mer
   - It triggers a browser reload only when an HTML file was actually written, and only for pages that changed.
   - Engine diagnostics go to Vite's logger, and errors appear in Vite's browser error overlay.
 - **Plugin, build mode:** it runs a full `flatblog build --json` in `closeBundle`, once Vite has written its manifest.
-- **Engine:** a `@vite([...entries])` Blade directive.
-  - When the hot file exists, it emits `@vite/client` and dev module URLs.
+- **Engine:** a `@vite([...entries])` Blade directive (see [vite.md](vite.md)).
+  - It emits `@vite/client` and dev module URLs only when the process was started with `--vite=dev` (the plugin passes it to `watch --stdio`) **and** the hot file exists. A plain `flatblog build` and `--vite=build` always use the manifest and ignore the hot file, so a stale hot file, or a dev server running in another terminal, can never leak dev URLs into production or committed HTML.
   - Otherwise it reads Vite's manifest and emits hashed `<script>`, `<link>` and preload tags, including the CSS imported by JS entries.
+  - A missing manifest or entry is a site warning (build diagnostics), not a crash, and prints nothing for that entry.
   - The manifest path and base come from `config.yml` with sensible defaults.
   - It replaces the scaffold's hand-written `getenv('VITE_PRODUCTION')` and `localhost:5173` block. That block also prints a stray `echo` into the page.
 - **Blade compatibility:** `@vite` must be registered next to `LegacyBladeDirectives`' Blade 5.2 allow-list. Everything else stays 5.2.

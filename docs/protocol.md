@@ -219,6 +219,10 @@ Input `v` follows the same rule as the output `v`: new message types and fields 
   (exit 0)
 ```
 
+### `--vite`
+
+`watch --stdio` and `build` accept `--vite=dev` or `--vite=build` (the default). It only matters for templates that use `@vite(...)`: with `--vite=dev` and a hot file, they point at the Vite dev server; otherwise they use Vite's manifest. The Vite plugin runs `watch --stdio --vite=dev` in dev and `build --json --vite=build` after `vite build`. See [vite.md](vite.md).
+
 ### `build --changed`
 
 `flatblog build --changed <path>…` is for external watchers (for example browserSync on Mix sites). It accepts the changed paths, site-relative or absolute, and combines with the other options, including `--json`. Today it does a normal full build; only files whose content changed are written. Paths without `--changed` are an error.

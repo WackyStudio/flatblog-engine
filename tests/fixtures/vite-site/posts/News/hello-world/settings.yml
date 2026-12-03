@@ -1,0 +1,13 @@
+title: 'Hello world'
+summary: 'Summary of Hello world.'
+image: /images/hello-world.png
+thumbnail: /images/hello-world.png
+alt: 'Hello world'
+content: file:content.md
+date: '2024-01-02'
+featured_post: false
+seo_title: 'SEO hello-world'
+seo_description: 'SEO description of hello-world'
+seo_keywords: 'vite, fixture'
+fb_url: 'https://vite-fixture.example/hello-world'
+header_image: /images/hello-world.png
