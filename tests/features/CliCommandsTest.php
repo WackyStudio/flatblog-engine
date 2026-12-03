@@ -108,7 +108,8 @@ class CliCommandsTest extends PHPUnit\Framework\TestCase
         file_put_contents($post, str_replace(["alt: 'Image for Launch day'\n", "date: '2021-03-01'", '  - first-steps'], ['', 'date: 2021-03-01', '  - no-such-post'], file_get_contents($post)));
         // A page with a template that doesn't exist, one with a missing file: reference, one with broken YAML.
         file_put_contents("{$site}/pages/contact/settings.yml", "template: nope\ntitle: Contact\ncontent: file:contact.md\n");
-        file_put_contents("{$site}/pages/home/settings.yml", "template: frontpage\nheadline: Welcome\ncontent: file:missing.md\n");
+        // The space after `file:` is not part of the path, and check still finds the line.
+        file_put_contents("{$site}/pages/home/settings.yml", "template: frontpage\nheadline: Welcome\ncontent: 'file: missing.md'\n");
         file_put_contents("{$site}/pages/legal/privacy/settings.yml", "template: page\ntitle: [unclosed\n");
 
         [$exit, $answer] = $this->json($site, ['command' => 'check']);
@@ -300,6 +301,24 @@ class CliCommandsTest extends PHPUnit\Framework\TestCase
         [$exit, $unknown] = $this->json($site, ['command' => 'create:page', 'name' => 'X', '--template' => 'nope']);
         $this->assertSame([1, 'unknown-template'], [$exit, $unknown['error']['code']]);
         $this->assertDirectoryDoesNotExist("{$site}/pages/x");
+    }
+
+    #[Test]
+    public function check_list_and_delete_match_a_frontpage_written_with_capitals_like_the_build()
+    {
+        $site = SiteCopy::make('frontpage-case');
+        file_put_contents("{$site}/config.yml", str_replace('frontpage: home', 'frontpage: Home', file_get_contents("{$site}/config.yml"), $replaced));
+        $this->assertSame(1, $replaced);
+
+        [, $check] = $this->json($site, ['command' => 'check']);
+        $this->assertNotContains('config.unknown-frontpage', array_column($check['diagnostics'], 'code'));
+
+        [, $list] = $this->json($site, ['command' => 'list']);
+        $home = array_values(array_filter($list['pages'], fn ($p) => $p['source'] === 'pages/home'))[0];
+        $this->assertSame(['/', 'build/index.html'], [$home['url'], $home['output']]);
+
+        [, $delete] = $this->json($site, ['command' => 'delete', 'paths' => ['pages/home']]);
+        $this->assertContains('pages/home is the front page (pages.frontpage in config.yml); without it the build has no build/index.html.', $delete['warnings']);
     }
 
     #[Test]

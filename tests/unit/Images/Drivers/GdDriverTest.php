@@ -40,7 +40,8 @@ class GdDriverTest extends DriverContractTests
     {
         $png = $this->png(3000, 3000);
         $limit = ini_get('memory_limit');
-        ini_set('memory_limit', (string) (memory_get_usage() + 8 * 1024 * 1024));
+        // PHP checks the limit against the memory it has reserved, so start from that.
+        ini_set('memory_limit', (string) (memory_get_usage(true) + 8 * 1024 * 1024));
 
         try {
             $this->driver()->encode($png, 1, ['x' => ['width' => 100, 'format' => 'png']], 80);

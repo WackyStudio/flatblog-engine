@@ -8,6 +8,7 @@ Sites on any 0.x engine (`0.0.x` to `0.2.3`, or `dev-master` before this release
 - **Never set `PHP_VERSION` to 8.x on a site that still runs the old engine.** Under PHP 8 the old engine prints PHP warnings into the HTML (for example inside `<meta name="description">`). Change the engine and `PHP_VERSION` in the same commit.
 - **Markdown:** CommonMark is now the default. The HTML is equivalent for every known site, not byte-identical. `markdown: parsedown` in `config.yml` keeps the old output byte for byte (see [markdown.md](markdown.md)).
 - **Warnings** no longer appear in pages; they are listed after the build (see [diagnostics.md](diagnostics.md)).
+- **Fixed misbuilds** (no known site is affected): without `posts.paginate-lists-at` the post index is now built; a `pages.frontpage` with capitals (`Home`) now builds `/`; without `posts.prefix` the sitemap lists the index and categories under `posts/`; `{{ $x or 'default' }}` prints the default again (see [config-yml.md](config-yml.md)).
 - **`build/` is no longer wiped.** The engine writes only changed files and deletes only files it wrote itself. A failed build leaves `build/` untouched.
 
 ### Stays identical
@@ -48,6 +49,5 @@ Sites on any 0.x engine (`0.0.x` to `0.2.3`, or `dev-master` before this release
 
 - `composer require` fails with a platform error on PHP 7.x. Check `php -v` first.
 - Posts without `date:` take the file time, which a fresh clone resets. Add `date:` before comparing output.
-- `{{ $x or 'default' }}` (a Blade 5.2 echo default) no longer works; replace it with `??` (see [templates.md](templates.md)).
 - Sites that pinned `markdown: parsedown` can switch later: remove the key and compare `build/` again.
 - After upgrading, delete `temp/` once: it may hold templates compiled by the old engine.

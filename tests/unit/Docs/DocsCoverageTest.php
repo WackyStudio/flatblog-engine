@@ -31,9 +31,13 @@ class DocsCoverageTest extends PHPUnit\Framework\TestCase
             ['config-yml.md', '`$config->get(\'dot.path\')`', 'tests/unit/Core/ConfigTest.php::it_gets_config_values_by_dot_notations'],
             ['config-yml.md', 'the first value wins, unless it is empty (`null`)', 'tests/unit/Settings/LegacyYamlTest.php::a_later_value_replaces_an_earlier_null_and_keeps_its_position'],
             ['config-yml.md', 'An unknown `markdown` value stops the build', 'tests/unit/Parsers/CommonMarkContentParserTest.php::an_unknown_parser_name_fails_with_a_clear_message'],
-            ['config-yml.md', 'the post index (`/<prefix>/`) silently disappears', "{$rules}::without_paginate_lists_at_the_posts_index_is_not_built"],
-            ['config-yml.md', 'single posts get no prefix (`/news/hello/`)', "{$rules}::without_a_prefix_single_posts_have_none_while_lists_use_posts_and_the_sitemap_breaks"],
-            ['config-yml.md', '`pages.frontpage` with capitals** (`Home`) never matches', "{$rules}::a_frontpage_with_capitals_never_matches_because_page_urls_are_lowercase"],
+            ['config-yml.md', 'the post index (`/<prefix>/`) lists every post on one page', "{$rules}::without_paginate_lists_at_the_posts_index_is_one_page"],
+            ['config-yml.md', 'does the same and raises a site warning', "{$rules}::a_paginate_lists_at_that_cannot_paginate_warns_and_builds_one_index_page"],
+            ['config-yml.md', 'one message naming the missing keys', "{$rules}::missing_post_templates_fail_with_one_message_naming_the_keys_needed"],
+            ['config-yml.md', 'single posts get no prefix (`/news/hello/`)', "{$rules}::without_a_prefix_single_posts_have_none_while_lists_and_the_sitemap_use_posts"],
+            ['config-yml.md', 'An empty `prefix: \'\'` puts the lists at the root', "{$rules}::an_empty_prefix_puts_the_lists_at_the_root_and_keeps_its_sitemap_urls"],
+            ['config-yml.md', 'ASCII case doesn\'t matter: `Home` matches `pages/Home` and `pages/home`.', "{$rules}::the_frontpage_ignores_ascii_case_but_not_non_ascii_case"],
+            ['config-yml.md', '`pages.frontpage` with non-ASCII capitals** (`Æbler` for `pages/æbler`) never matches', "{$rules}::the_frontpage_ignores_ascii_case_but_not_non_ascii_case"],
             ['config-yml.md', '`skip-sitemap: \'true\'` (a quoted string) does not skip', "{$rules}::only_the_boolean_true_skips_the_sitemap"],
             ['config-yml.md', 'restarts the process', 'tests/unit/Watch/RestartRuleTest.php::site_relative_paths'],
             ['references.md', 'References work only in `settings.yml`, never in `config.yml`', "{$rules}::config_values_are_not_references"],
@@ -43,7 +47,8 @@ class DocsCoverageTest extends PHPUnit\Framework\TestCase
             ['settings-yml.md', 'An empty value (`key:`) becomes the empty string', "{$rules}::page_settings_become_template_variables_except_template_and_config"],
             ['settings-yml.md', 'Missing: `Page is missing template`', 'tests/unit/Factories/PageEntityFactoryTest.php::it_throws_missing_template_if_template_is_missing_from_settings'],
             ['settings-yml.md', 'Becomes a template variable with the same name', "{$rules}::page_settings_become_template_variables_except_template_and_config"],
-            ['settings-yml.md', 'A missing key (or `null`) stops the build with the message shown; an empty value passes', "{$rules}::an_empty_required_post_key_passes_but_a_missing_one_fails"],
+            ['settings-yml.md', 'A missing key (or `null`) stops the build with the message shown', "{$rules}::an_empty_required_post_key_passes_but_a_missing_one_fails"],
+            ['settings-yml.md', 'followed by the post\'s settings file (`Post is missing alt: posts/News/launch/settings.yml`)', "{$rules}::each_required_post_key_has_its_own_message"],
             ['settings-yml.md', '`Post is missing facebook url`', "{$rules}::each_required_post_key_has_its_own_message"],
             ['settings-yml.md', 'the `settings.yml` file\'s modification time', 'tests/unit/Factories/PostDateTimezoneTest.php::an_mtime_just_before_midnight_utc_is_dated_the_next_day_in_the_default_timezone'],
             ['settings-yml.md', '`\'2024-03-01 14:30\'`', "{$rules}::an_unquoted_date_fails_and_a_quoted_date_may_carry_a_time"],
@@ -70,6 +75,7 @@ class DocsCoverageTest extends PHPUnit\Framework\TestCase
             ['references.md', 'the first one in the combined text wins', "{$rules}::imports_ignore_case_and_the_first_of_two_equal_keys_wins"],
             ['references.md', 'the build stops with the missing path as the message', "{$rules}::an_import_in_a_yaml_comment_still_runs"],
             ['references.md', '**Any text containing `file:` or `dir:` is a reference**', "{$rules}::any_text_containing_file_colon_is_treated_as_a_reference"],
+            ['references.md', 'A quoted `\'file: content.md\'` is the same; the same goes for `dir:`.', 'tests/unit/Settings/SettingsReferencesHandlerTest.php::spaces_around_a_reference_path_are_not_part_of_it'],
             ['references.md', 'Any text containing `file:` or `dir:` is a reference', "{$rules}::any_text_containing_dir_colon_is_treated_as_a_reference"],
             ['references.md', '`@import` runs inside YAML comments too', "{$rules}::an_import_in_a_yaml_comment_still_runs"],
             ['references.md', 'is read as one import of `a.yml) and @import(b.yml`', "{$rules}::two_imports_on_one_line_are_read_as_one"],
@@ -90,7 +96,7 @@ class DocsCoverageTest extends PHPUnit\Framework\TestCase
             ['templates.md', '`@vite([...])`, the one directive added since 5.2', 'tests/unit/Templates/ViteDirectiveTest.php::the_directive_prints_manifest_tags_indented_and_keeps_the_newline'],
             ['templates.md', '`@extends`', $blade . '::extends_and_yield_build_layouts'],
             ['templates.md', '**Undefined variables don\'t break the page**', 'tests/features/BuildDiagnosticsTest.php::warnings_are_kept_out_of_the_html_and_summarised_per_template'],
-            ['templates.md', 'no longer works: it prints `1`', $blade . '::the_5_2_echo_default_with_or_is_not_supported'],
+            ['templates.md', 'it prints `\'default\'` when `$x` is not set', $blade . '::the_5_2_echo_default_with_or_prints_the_default_when_the_value_is_not_set'],
             ['templates.md', 'A directive right after a letter or digit is text', $blade . '::a_directive_right_after_a_letter_or_digit_is_text'],
             ['templates.md', '`@empty(...)` works only as part of `@forelse`', $blade . '::empty_outside_forelse_breaks_the_view'],
             ['templates.md', 'fail with `Call to undefined function app()`', $blade . '::directives_that_need_laravel_fail'],
@@ -160,6 +166,8 @@ class DocsCoverageTest extends PHPUnit\Framework\TestCase
             ['upgrading.md', 'A failed build leaves `build/` untouched.', 'tests/features/OwnedWritesTest.php::a_failure_mid_build_leaves_build_byte_identical'],
             ['upgrading.md', 'Images (without an `images:` key)', 'tests/features/ImagePipelineBuildTest.php::without_an_images_key_images_are_copied_as_before'],
 
+            ['cli.md', 'An `images/` folder or a file is never a parent.', 'tests/unit/Makers/PageMakerTest.php::a_parent_is_a_page_folder_not_an_images_folder_or_a_file'],
+
             // agents.md
             ['agents.md', 'Elsewhere it refuses with `not-a-site` and exit code 1.', 'tests/features/AgentsInitTest.php::outside_a_site_it_refuses_and_writes_nothing'],
             ['agents.md', '**Existing files are kept.**', 'tests/features/AgentsInitTest.php::existing_files_are_kept_unless_forced_and_identical_ones_are_unchanged'],
@@ -168,7 +176,7 @@ class DocsCoverageTest extends PHPUnit\Framework\TestCase
             ['agents.md', 'a skill that triggers on work on pages, posts, settings, templates and images', 'tests/features/AgentsInitTest.php::the_skill_has_frontmatter_that_triggers_on_site_work'],
 
             // troubleshooting.md
-            ['troubleshooting.md', '`View [] not found.`', "{$rules}::a_site_without_posts_still_needs_post_templates_and_gets_an_empty_index_and_category_list"],
+            ['troubleshooting.md', '`config.yml has no posts.templates.<key>`', "{$rules}::missing_post_templates_fail_with_one_message_naming_the_keys_needed"],
             ['troubleshooting.md', '`Unable to parse at line N (near "…")`', "{$rules}::imports_do_not_nest"],
         ];
     }

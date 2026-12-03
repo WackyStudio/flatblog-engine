@@ -156,7 +156,7 @@ return function (Container $container) {
         });
     },
     PostsBuilder::class => function($container){
-        return new PostsBuilder($container[TemplateRenderer::class], $container['config']);
+        return new PostsBuilder($container[TemplateRenderer::class], $container['config'], $container[BuildDiagnostics::class]);
     },
     PagesBuilder::class => function($container){
         return new PagesBuilder($container[TemplateRenderer::class], $container['config']);

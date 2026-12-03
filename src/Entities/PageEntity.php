@@ -42,6 +42,15 @@ class PageEntity implements BuildDestinationContract
     }
 
     /**
+     * Whether `pages.frontpage` names this page. Destinations are lowercased
+     * (ASCII only, see PageEntityFactory), so the setting is lowercased the same way.
+     */
+    public function isFrontpage($frontpage): bool
+    {
+        return $this->destination == (is_string($frontpage) ? strtolower($frontpage) : $frontpage);
+    }
+
+    /**
      * Entity destination when building
      *
      * @return string

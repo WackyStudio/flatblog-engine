@@ -49,7 +49,7 @@ class SiteIndex
         foreach ($site->rawPages() as $i => $raw) {
             /** @var PageEntity $page */
             $page = $site->pages()[$i];
-            $front = $page->destination() == $config->get('pages.frontpage');
+            $front = $page->isFrontpage($config->get('pages.frontpage'));
             $pages[] = [
                 'type' => 'page',
                 'source' => $raw->getPath(),

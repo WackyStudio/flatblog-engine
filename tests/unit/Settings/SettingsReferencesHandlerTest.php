@@ -225,4 +225,22 @@ class SettingsReferencesHandlerTest extends TestCase
 
         $this->assertSame('posts/news/launch/images/hero.jpg', $settings['image']->getPath());
     }
+
+    #[Test]
+    public function spaces_around_a_reference_path_are_not_part_of_it()
+    {
+        $fileSystem = $this->createFilesystem(['pages' => ['about' => [
+            'settings.yml' => 'template: page',
+            'content.md' => 'own content',
+            'gallery' => ['a.jpg' => 'jpg'],
+        ]]]);
+        $handler = new SettingsReferencesHandler($fileSystem);
+
+        $files = $handler->handleFileReferences(['content' => 'file: content.md ', 'plain' => 'file:content.md'], 'pages/about');
+        $dirs = $handler->handleDirectoryReferences(['gallery' => 'dir: gallery'], 'pages/about');
+
+        $this->assertSame('pages/about/content.md', $files['content']->getPath());
+        $this->assertSame('pages/about/content.md', $files['plain']->getPath());
+        $this->assertSame(['a'], array_keys($dirs['gallery']));
+    }
 }

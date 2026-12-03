@@ -7,7 +7,9 @@ use Cocur\Slugify\Slugify;
 use Illuminate\Support\Collection;
 use WackyStudio\Flatblog\Contracts\BuilderContract;
 use WackyStudio\Flatblog\Core\Config;
+use WackyStudio\Flatblog\Diagnostics\BuildDiagnostics;
 use WackyStudio\Flatblog\Entities\PostEntity;
+use WackyStudio\Flatblog\Exceptions\PostTemplatesMissingException;
 use WackyStudio\Flatblog\Site\Site;
 use WackyStudio\Flatblog\Templates\TemplateRenderer;
 
@@ -30,11 +32,17 @@ class PostsBuilder implements BuilderContract
 
     private $slugify;
 
-    public function __construct(TemplateRenderer $renderer, Config $config)
+    /**
+     * @var BuildDiagnostics|null
+     */
+    private $diagnostics;
+
+    public function __construct(TemplateRenderer $renderer, Config $config, ?BuildDiagnostics $diagnostics = null)
     {
         $this->renderer = $renderer;
         $this->templates = $config->get('posts.templates');
         $this->config = $config;
+        $this->diagnostics = $diagnostics;
 
         $this->slugify = new Slugify(['regexp' => '/([^a-z0-9\/]|-)+/']);
     }
@@ -45,6 +53,8 @@ class PostsBuilder implements BuilderContract
     public function build(Site $site)
     {
         $posts = $this->posts($site);
+        // Every template this build needs, named in one message before anything renders.
+        $this->requireTemplates($posts->isEmpty() ? ['all-posts', 'all-categories'] : ['single', 'all-posts', 'single-category', 'all-categories']);
         $categories = $this->buildCategoryList($posts);
 
         $toWrite = collect([])
@@ -85,6 +95,8 @@ class PostsBuilder implements BuilderContract
      */
     private function renderSinglePosts(Collection $posts)
     {
+        $this->requireTemplates($posts->isEmpty() ? [] : ['single']);
+
         return $posts->flatMap(function (PostEntity $postEntity) {
             return [$postEntity->destination() => $this->renderer->render($this->templates['single'], ['post' => $postEntity], $postEntity->destination().'/')];
         });
@@ -92,13 +104,17 @@ class PostsBuilder implements BuilderContract
 
     private function renderPostsList(Collection $posts, array $categories)
     {
+        $this->requireTemplates(['all-posts']);
+
         $posts = $posts->sortByDesc(function (PostEntity $postEntity) {
             return $postEntity->date->toDateString();
         });
 
-        if($posts->count() > $this->config->get('posts.paginate-lists-at') )
+        $perPage = $this->postsPerPage();
+
+        if($perPage !== null && $posts->count() > $perPage)
         {
-            return $this->buildPostsListWithPagination($posts, $categories);
+            return $this->buildPostsListWithPagination($posts, $categories, $perPage);
         }
 
         return $this->buildPostListWithoutPagination($posts, $categories);
@@ -106,6 +122,8 @@ class PostsBuilder implements BuilderContract
 
     private function renderSingleCategories(Collection $posts, array $categoryList)
     {
+        $this->requireTemplates($posts->isEmpty() ? [] : ['single-category']);
+
         $categories = $posts->groupBy(function (PostEntity $postEntity) {
             return $postEntity->category;
         })->sort()->transform(function ($item, $key) use ($categoryList) {
@@ -125,6 +143,8 @@ class PostsBuilder implements BuilderContract
 
     private function renderListOfAllCategories(array $categories)
     {
+        $this->requireTemplates(['all-categories']);
+
         $prefix = $this->getPostPrefix();
 
         return [$prefix.'/categories' => $this->renderer->render($this->templates['all-categories'], ['categories'=>$this->copyOf($categories)], $prefix.'/categories/')];
@@ -157,10 +177,10 @@ class PostsBuilder implements BuilderContract
      *
      * @return array
      */
-    private function buildPostsListWithPagination(Collection $posts, array $categories)
+    private function buildPostsListWithPagination(Collection $posts, array $categories, int $perPage)
     {
         $prefix = $this->getPostPrefix();
-        $postsPaginated = $posts->chunk($this->config->get('posts.paginate-lists-at'));
+        $postsPaginated = $posts->chunk($perPage);
 
         $totalPages = $postsPaginated->count();
 
@@ -175,6 +195,49 @@ class PostsBuilder implements BuilderContract
 
             return  [$prefix."/page/{$pageNumber}" => $this->renderer->render($this->templates['all-posts'], ['posts' => $posts, 'currentPage' => $pageNumber, 'totalPages' => $totalPages], $prefix."/page/{$pageNumber}/")];
         })->toArray();
+    }
+
+    /**
+     * Posts per list page, or null for one unpaginated list. A missing
+     * `posts.paginate-lists-at` means one list; a value that can't paginate
+     * (0, -1, 2.5, 'ten') does too, with a warning. It used to drop the index.
+     */
+    private function postsPerPage()
+    {
+        $perPage = $this->config->get('posts.paginate-lists-at');
+
+        if ($perPage === null) {
+            return null;
+        }
+
+        if ((is_int($perPage) || is_string($perPage)) && filter_var($perPage, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]) !== false) {
+            return (int) $perPage;
+        }
+
+        if ($this->diagnostics !== null) {
+            $this->diagnostics->warn('posts.paginate-lists-at must be a whole number of 1 or more; the post index is built as one page', 'config.yml');
+        }
+
+        return null;
+    }
+
+    /**
+     * Fail with one message naming every posts.templates key this render needs
+     * and config.yml lacks, before any of them is used.
+     *
+     * @param string[] $keys
+     */
+    private function requireTemplates(array $keys)
+    {
+        $missing = array_values(array_filter($keys, function ($key) {
+            return !is_array($this->templates) || !isset($this->templates[$key]) || $this->templates[$key] === '';
+        }));
+
+        if ($missing !== []) {
+            throw new PostTemplatesMissingException('config.yml has no ' . implode(', ', array_map(function ($key) {
+                return "posts.templates.{$key}";
+            }, $missing)) . '. Add ' . (count($missing) === 1 ? 'it' : 'them') . ' under posts.templates: the name of a view in resources/views.');
+        }
     }
 
     /**

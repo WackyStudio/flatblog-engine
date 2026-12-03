@@ -7,7 +7,7 @@ A build either finishes (exit code 0, `build/` updated) or fails (an exception, 
 ### What is collected
 
 - PHP warnings, notices and deprecations raised while content is parsed or a template renders **never go into the HTML**. The page renders exactly as PHP would without the message (an undefined `{{ $x }}` prints nothing), and the message is collected.
-- The engine adds its own warnings: an image dropped because of a name clash, a bad value under `images:`, a missing Vite manifest or entry, missing image extensions.
+- The engine adds its own warnings: an image dropped because of a name clash, a bad value under `images:` or in `posts.paginate-lists-at`, a missing Vite manifest or entry, missing image extensions.
 - Identical messages (same severity, text and location) are merged into one row with a count `×N` and the pages it happened on (the first 3, then `+N more`).
 - **Site** issues come from the site: a template (shown as its `resources/views/…` path, not the compiled file), content, images, `config.yml`. **Engine/vendor** issues come from the engine or `vendor/` code, or from the environment (a missing PHP extension).
 - Site issues are listed in full. Engine/vendor deprecations collapse to one line; `-v` lists them.

@@ -33,7 +33,7 @@ class PagesBuilder implements BuilderContract
         $this->renderer->useImages($site->imageCatalog());
 
         return collect($site->pages())->flatMap(function (PageEntity $pageEntity) {
-            if($pageEntity->destination() == $this->config->get('pages.frontpage'))
+            if($pageEntity->isFrontpage($this->config->get('pages.frontpage')))
             {
                 return ['_frontpage' => $this->renderer->render($pageEntity->template, $pageEntity->getAttributes(), '/')];
             }

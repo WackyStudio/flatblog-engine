@@ -21,7 +21,7 @@ Every page and every post is a folder with a `settings.yml`. The folder's path d
 
 ### Posts (`posts/<category>/<post>/settings.yml`)
 
-All twelve keys below are required. A missing key (or `null`) stops the build with the message shown; an empty value passes.
+All twelve keys below are required. A missing key (or `null`) stops the build with the message shown, followed by the post's settings file (`Post is missing alt: posts/News/launch/settings.yml`); an empty value passes.
 
 | Key | Message when missing | Typical value |
 |---|---|---|

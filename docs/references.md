@@ -8,7 +8,7 @@ Processing order: `@import` (text) → YAML → `file:` → `dir:` → Markdown.
 
 ### `file:<path>`
 
-- A value that contains `file:` is a file reference. Everything after the first `file:` is the path, taken literally: `file:content.md`, `file:texts/intro.md`. No space after the colon.
+- A value that contains `file:` is a file reference. Everything after the first `file:` is the path, without surrounding spaces: `file:content.md`, `file:texts/intro.md`. A quoted `'file: content.md'` is the same; the same goes for `dir:`.
 - The file at exactly `<entry folder>/<path>` is used. If there is none, the first file anywhere below the entry folder whose path *contains* `<path>` is used (listing order: by path, case-insensitive). That can be a file in a nested child entry.
 - Not found: `Could not find <path> file referenced in settings for <entry folder>`.
 - A `.md` file becomes its HTML (see [markdown.md](markdown.md)), a string. Print it with `{!! !!}`.
@@ -64,7 +64,7 @@ gallery: dir:images             # ['a' => File, 'b' => File, 'caption' => '<p>�
 
 ## Gotchas
 
-- **Any text containing `file:` or `dir:` is a reference**, even in a sentence: `note: 'See our profile: here'` fails with `Could not find  here file …` (note the double space). Reword it, or move the text into a Markdown file.
+- **Any text containing `file:` or `dir:` is a reference**, even in a sentence: `note: 'See our profile: here'` fails with `Could not find here file …`. Reword it, or move the text into a Markdown file.
 - `@import` runs inside YAML comments too: `# @import(old.yml)` still imports, and fails when the file is gone.
 - `@import(a.yml) and @import(b.yml)` on one line is read as one import of `a.yml) and @import(b.yml`. Use one import per line.
 - An indented `@import` indents only the first imported line: `nested:` followed by `  @import(part.yml)` puts the first key under `nested` and the rest at the top level.

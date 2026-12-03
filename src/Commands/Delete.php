@@ -198,7 +198,7 @@ class Delete
 
         foreach ($selected as $entry) {
             // PageEntityFactory's rule for the output path.
-            if ($entry['type'] === 'page' && is_string($frontpage) && str_replace('pages/', '', strtolower($entry['path'])) === $frontpage) {
+            if ($entry['type'] === 'page' && is_string($frontpage) && str_replace('pages/', '', strtolower($entry['path'])) === strtolower($frontpage)) {
                 return ["{$entry['path']} is the front page (pages.frontpage in config.yml); without it the build has no build/index.html."];
             }
         }

@@ -54,7 +54,7 @@ final class SiteSchema
                     'required' => ['templates'],
                     'properties' => [
                         'prefix' => ['type' => 'string', 'description' => 'URL prefix of posts, lists and categories, e.g. blog. Lists and categories use posts when unset.'],
-                        'paginate-lists-at' => ['type' => 'integer', 'minimum' => 1, 'description' => 'Posts per list page; more posts add /<prefix>/page/2/ and so on.'],
+                        'paginate-lists-at' => ['type' => 'integer', 'minimum' => 1, 'description' => 'Posts per list page; more posts add /<prefix>/page/2/ and so on. Unset: one list page.'],
                         'templates' => [
                             'type' => 'object',
                             'required' => ['all-posts', 'all-categories'],
@@ -70,7 +70,7 @@ final class SiteSchema
                 'pages' => [
                     'type' => 'object',
                     'properties' => [
-                        'frontpage' => ['type' => 'string', 'description' => 'The page folder under pages/ (lowercase) that becomes / (build/index.html), e.g. home.'],
+                        'frontpage' => ['type' => 'string', 'description' => 'The page folder under pages/ that becomes / (build/index.html), e.g. home. Compared ignoring ASCII case.'],
                     ],
                 ],
                 'images' => [

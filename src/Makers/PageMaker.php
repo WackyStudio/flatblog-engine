@@ -68,10 +68,19 @@ class PageMaker
      */
     protected function getPathToParentPage($parentPage)
     {
-        // When several entries match, the last one wins, as with Laravel 5.2's flatten(1).
-        $match = collect(Listing::contents($this->filesystem, 'pages', true))
-            ->filter(function ($item) use ($parentPage) {
-                return $item['basename'] == $parentPage;
+        $listing = collect(Listing::contents($this->filesystem, 'pages', true));
+        $settingsFiles = $listing->filter(function ($item) {
+            return $item['type'] === 'file' && $item['basename'] === 'settings.yml';
+        })->pluck('path');
+
+        // A parent is a folder with a page at or below it, so not a file or an
+        // images/ folder. When several match, the last one wins, as with Laravel 5.2's flatten(1).
+        $match = $listing
+            ->filter(function ($item) use ($parentPage, $settingsFiles) {
+                return $item['type'] === 'dir' && $item['basename'] == $parentPage
+                    && $settingsFiles->contains(function ($path) use ($item) {
+                        return str_starts_with($path, $item['path'] . '/');
+                    });
             })
             ->last();
 

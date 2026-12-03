@@ -20,7 +20,8 @@ class PostEntityFactory
 {
     /**
      * The keys every post's settings.yml must set (to anything but null), with
-     * what is thrown when one is missing. `flatblog schema` and `flatblog check`
+     * what is thrown when one is missing (each a PostIsMissingSettingException;
+     * the post's settings file is appended to the message). `flatblog schema` and `flatblog check`
      * read this list, so it is the one place that defines a valid post.
      */
     const REQUIRED = [
@@ -56,10 +57,10 @@ class PostEntityFactory
     {
         $settings = $rawEntity->getSettings();
 
-        // In this order: the first missing key is the one reported.
+        // In this order: the first missing key is the one reported, with the post's settings file.
         foreach (self::REQUIRED as $key => [$exception, $message]) {
             if ( ! isset($settings[$key])) {
-                throw new $exception($message);
+                throw new $exception("{$message}: {$rawEntity->getPath()}/settings.yml");
             }
         }
 
