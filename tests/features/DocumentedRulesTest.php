@@ -230,7 +230,7 @@ class DocumentedRulesTest extends TestCase
                 $this->fail('A site without posts.templates built');
             } catch (PostTemplatesMissingException $e) {
                 // Without posts only the index and the category list are rendered.
-                $this->assertSame('config.yml has no posts.templates.all-posts. Add it under posts.templates: the name of a view in resources/views.', $e->getMessage());
+                $this->assertSame('config.yml has no posts.templates.all-posts, posts.templates.all-categories. Add them under posts.templates: the name of a view in resources/views.', $e->getMessage());
             }
 
             try {
@@ -241,7 +241,7 @@ class DocumentedRulesTest extends TestCase
                 ]);
                 $this->fail('A post built without posts.templates.single');
             } catch (PostTemplatesMissingException $e) {
-                $this->assertSame('config.yml has no posts.templates.single. Add it under posts.templates: the name of a view in resources/views.', $e->getMessage());
+                $this->assertSame('config.yml has no posts.templates.single, posts.templates.single-category. Add them under posts.templates: the name of a view in resources/views.', $e->getMessage());
             }
         } finally {
             restore_error_handler();

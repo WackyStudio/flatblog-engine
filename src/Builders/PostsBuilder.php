@@ -53,6 +53,8 @@ class PostsBuilder implements BuilderContract
     public function build(Site $site)
     {
         $posts = $this->posts($site);
+        // Every template this build needs, named in one message before anything renders.
+        $this->requireTemplates($posts->isEmpty() ? ['all-posts', 'all-categories'] : ['single', 'all-posts', 'single-category', 'all-categories']);
         $categories = $this->buildCategoryList($posts);
 
         $toWrite = collect([])
