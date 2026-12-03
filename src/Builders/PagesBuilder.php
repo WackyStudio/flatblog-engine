@@ -30,6 +30,8 @@ class PagesBuilder implements BuilderContract
      */
     public function build(Site $site)
     {
+        $this->renderer->useImages($site->imageCatalog());
+
         return collect($site->pages())->flatMap(function (PageEntity $pageEntity) {
             if($pageEntity->destination() == $this->config->get('pages.frontpage'))
             {

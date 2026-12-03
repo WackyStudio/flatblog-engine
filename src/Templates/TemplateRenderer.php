@@ -6,6 +6,8 @@ use Psr\EventDispatcher\EventDispatcherInterface;
 use WackyStudio\Flatblog\Core\Config;
 use WackyStudio\Flatblog\Diagnostics\BuildDiagnostics;
 use WackyStudio\Flatblog\Events\PageRendered;
+use WackyStudio\Flatblog\Images\ImageCatalog;
+use WackyStudio\Flatblog\Images\TemplateImages;
 
 class TemplateRenderer
 {
@@ -33,6 +35,17 @@ class TemplateRenderer
         $this->config = $config;
         $this->diagnostics = $diagnostics;
         $this->events = $events;
+    }
+
+    /**
+     * Give templates `$flatblogImages` (see TemplateImages) for this build's
+     * images. Nothing is shared without `images:` in config.yml.
+     */
+    public function useImages(?ImageCatalog $catalog)
+    {
+        if ($catalog !== null) {
+            $this->blade->share(TemplateImages::VARIABLE, new TemplateImages($catalog));
+        }
     }
 
     /**

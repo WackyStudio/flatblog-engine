@@ -12,6 +12,8 @@ use WackyStudio\Flatblog\Factories\PageEntityFactory;
 use WackyStudio\Flatblog\Factories\PostEntityFactory;
 use WackyStudio\Flatblog\Factories\RawEntityFactory;
 use WackyStudio\Flatblog\Filesystem\Listing;
+use WackyStudio\Flatblog\Images\ImageCatalog;
+use WackyStudio\Flatblog\Images\ImagePipeline;
 
 /**
  * The content of one build, read once and shared by every builder.
@@ -70,9 +72,18 @@ class Site
      * @var array[]|null
      */
     private $media;
+    /**
+     * @var ImagePipeline|null
+     */
+    private $imagePipeline;
+    /**
+     * @var ImageCatalog|null|false False until asked for.
+     */
+    private $imageCatalog = false;
 
-    public function __construct(RawEntityFactory $rawEntityFactory, PostEntityFactory $postEntityFactory, PageEntityFactory $pageEntityFactory, Filesystem $filesystem, Config $config, ?EventDispatcherInterface $events = null)
+    public function __construct(RawEntityFactory $rawEntityFactory, PostEntityFactory $postEntityFactory, PageEntityFactory $pageEntityFactory, Filesystem $filesystem, Config $config, ?EventDispatcherInterface $events = null, ?ImagePipeline $imagePipeline = null)
     {
+        $this->imagePipeline = $imagePipeline;
         $this->rawEntityFactory = $rawEntityFactory;
         $this->postEntityFactory = $postEntityFactory;
         $this->pageEntityFactory = $pageEntityFactory;
@@ -176,6 +187,22 @@ class Site
         }
 
         return $this->images;
+    }
+
+    /**
+     * This build's images when config.yml has an `images:` key, or null
+     * without one (the image builder then works as before Wave 7). Asking
+     * reads nothing; images() is read when the catalog is first used.
+     */
+    public function imageCatalog(): ?ImageCatalog
+    {
+        if ($this->imageCatalog === false) {
+            $this->imageCatalog = $this->imagePipeline === null ? null : $this->imagePipeline->catalog(function () {
+                return $this->images();
+            });
+        }
+
+        return $this->imageCatalog;
     }
 
     /**

@@ -23,6 +23,11 @@
         "league/commonmark": "^2.7",
         "psr/event-dispatcher": "^1.0"
     },
+    "suggest": {
+        "ext-gd": "Resize images and make WebP variants (config.yml images:)",
+        "ext-imagick": "Resize images and make WebP and AVIF variants, keeping colour profiles (config.yml images:)",
+        "ext-exif": "Turn JPEG photos upright when making image variants"
+    },
     "require-dev": {
         "phpunit/phpunit": "^13.4",
         "mockery/mockery": "^1.6",
