@@ -143,6 +143,7 @@ class DocsCoverageTest extends PHPUnit\Framework\TestCase
             ['diagnostics.md', 'Engine/vendor deprecations collapse to one line; `-v` lists them.', 'tests/features/BuildDiagnosticsTest.php::engine_and_vendor_deprecations_collapse_to_one_line_unless_verbose'],
             ['diagnostics.md', 'A build with no diagnostics prints no summary.', 'tests/features/BuildDiagnosticsTest.php::a_clean_build_prints_no_summary'],
             ['diagnostics.md', 'Any **site** issue fails the build: exit code 1', 'tests/features/BuildDiagnosticsTest.php::strict_fails_on_a_site_warning_and_leaves_build_untouched'],
+            ['diagnostics.md', 'Engine/vendor issues don\'t count.', 'tests/features/ImagePipelineBuildTest.php::without_gd_or_imagick_images_are_copied_with_an_engine_warning'],
             ['diagnostics.md', 'Builds in memory and prints `Dry run:', 'tests/features/BuildDiagnosticsTest.php::dry_run_prints_the_plan_and_diagnostics_and_writes_nothing'],
             ['diagnostics.md', 'each diagnostic is a `DiagnosticRaised` event', 'tests/features/BuildEventStreamTest.php::the_json_stream_is_ndjson_from_build_started_to_build_finished'],
             ['diagnostics.md', '**a failed build leaves `build/` exactly as it was**', 'tests/features/OwnedWritesTest.php::a_failure_mid_build_leaves_build_byte_identical'],
