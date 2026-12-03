@@ -70,6 +70,7 @@ class DocsCoverageTest extends PHPUnit\Framework\TestCase
             ['references.md', 'the first one in the combined text wins', "{$rules}::imports_ignore_case_and_the_first_of_two_equal_keys_wins"],
             ['references.md', 'the build stops with the missing path as the message', "{$rules}::an_import_in_a_yaml_comment_still_runs"],
             ['references.md', '**Any text containing `file:` or `dir:` is a reference**', "{$rules}::any_text_containing_file_colon_is_treated_as_a_reference"],
+            ['references.md', 'Any text containing `file:` or `dir:` is a reference', "{$rules}::any_text_containing_dir_colon_is_treated_as_a_reference"],
             ['references.md', '`@import` runs inside YAML comments too', "{$rules}::an_import_in_a_yaml_comment_still_runs"],
             ['references.md', 'is read as one import of `a.yml) and @import(b.yml`', "{$rules}::two_imports_on_one_line_are_read_as_one"],
             ['references.md', 'adds meta: {description', 'fixture:pages/about/meta.yml'],
@@ -95,6 +96,8 @@ class DocsCoverageTest extends PHPUnit\Framework\TestCase
             ['templates.md', 'fail with `Call to undefined function app()`', $blade . '::directives_that_need_laravel_fail'],
             ['templates.md', 'A page key named `config` is hidden by `$config`', "{$rules}::page_settings_become_template_variables_except_template_and_config"],
             ['templates.md', 'Category pages list their posts in folder order', "{$rules}::posts_with_the_same_date_keep_folder_order_and_category_pages_are_neither_sorted_nor_paginated"],
+            ['templates.md', '@foreach(collect($posts)->sortByDesc(function ($p) { return $p->date; }) as $post)', "{$rules}::a_category_template_can_sort_its_posts_by_date"],
+            ['templates.md', '`$posts` and `$categories` are plain PHP arrays.', "{$rules}::a_category_template_can_sort_its_posts_by_date"],
             ['templates.md', 'A template saved twice within one second', 'tests/features/RebuildInOneProcessTest.php::a_template_saved_twice_in_one_second_is_picked_up_both_times'],
 
             // urls.md
@@ -193,7 +196,7 @@ class DocsCoverageTest extends PHPUnit\Framework\TestCase
     public function every_topic_doc_has_rules_examples_and_gotchas_in_that_order()
     {
         foreach (glob(dirname(__DIR__, 3) . '/docs/*.md') as $path) {
-            if (in_array(basename($path), ['README.md', 'ROADMAP.md', 'protocol.md', 'cli.md', 'vite.md', 'images.md'], true)) {
+            if (in_array(basename($path), ['README.md', 'ROADMAP.md', 'protocol.md', 'cli.md', 'cli-json.md', 'vite.md', 'images.md'], true)) {
                 continue;
             }
 

@@ -1,6 +1,6 @@
 # Agent guide for this flatblog site
 
-This site is built with flatblog (`wackystudio/flatblog-engine`): Markdown, `settings.yml` files and Blade templates become static HTML in `build/`. The engine's docs are in `vendor/wackystudio/flatblog-engine/docs/`. Start with its `README.md`, which says which file answers which question, and read only the file you need.
+This site is built with flatblog (`wackystudio/flatblog-engine`): Markdown, `settings.yml` files and Blade templates become static HTML in `build/`. The engine's docs are in `vendor/wackystudio/flatblog-engine/docs/`. Start with its `README.md`, which says which file answers which question, and read only the file you need. Below, `docs/<file>` means `vendor/wackystudio/flatblog-engine/docs/<file>`.
 
 ## This site
 
@@ -23,7 +23,7 @@ This site is built with flatblog (`wackystudio/flatblog-engine`): Markdown, `set
 
 ## Commands
 
-Run every command from the site root as `vendor/bin/flatblog <command>`. Add `--json` for one JSON document on stdout. Details: `docs/cli.md`.
+Run every command from the site root as `vendor/bin/flatblog <command>`. Most commands take `--json` for machine-readable output; which ones, and its exact shape, are in `docs/cli.md` and `docs/cli-json.md`.
 
 | Command | Use it to |
 |---|---|

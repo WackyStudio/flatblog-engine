@@ -43,7 +43,7 @@ Find the message or the symptom, then the cause. A failed build never changes `b
 | A custom key in a post is empty in the template | Posts pass only their 14 known keys | Move it to a page or `config.yml` |
 | A category page lists posts in the wrong order | Category pages keep folder order | Sort in the template ([templates.md](templates.md)) |
 | `{{ $x or 'y' }}` prints `1` | 5.2 echo defaults are gone | `{{ $x ?? 'y' }}` |
-| Old files stay in `build/` after upgrading | The new engine only deletes files it wrote itself | Run `flatblog build --clean` once |
+| Old files stay in `build/` after upgrading | The new engine only deletes files it wrote itself | Delete them by hand, or `build --clean` once (it also deletes `robots.txt`, `sitemap.xml` and Vite's manifest: [diagnostics.md](diagnostics.md)) |
 | Post dates changed after a deploy | No `date:`; a clone has new file times | Set `date:` on every post |
 | Markdown HTML differs after upgrading | CommonMark is the default now | Check it, or `markdown: parsedown` ([markdown.md](markdown.md)) |
 | `localhost` Vite URLs in `build/` | Never from `flatblog build`; only `--vite=dev` with a hot file | Rebuild without `--vite=dev` ([vite.md](vite.md)) |

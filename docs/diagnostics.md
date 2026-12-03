@@ -35,7 +35,7 @@ A build either finishes (exit code 0, `build/` updated) or fails (an exception, 
 - The engine remembers what it wrote in `temp/build-manifest.json`. A file it wrote before and no longer produces is deleted, unless someone changed it since.
 - Files the engine never wrote are never deleted: Vite/Mix output, `robots.txt`, fonts, a hand-made `sitemap.xml`.
 - No manifest (a fresh clone, Netlify) means nothing is deleted; the build only writes.
-- `--clean` once deletes leftovers by the old rule: everything in `build/` except `js css eot svg ttf woff woff2 webmanifest` files that the build doesn't produce. Run `vite build` (or Mix) afterwards.
+- `--clean` once deletes leftovers by the old rule: every file in `build/` that the build doesn't produce, except `js css eot svg ttf woff woff2 webmanifest`. That includes hand-placed `robots.txt`, `sitemap.xml`, `favicon.ico` and Vite's `manifest.json`: restore them and run `vite build` (or Mix) afterwards.
 
 ## Example
 

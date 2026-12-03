@@ -19,6 +19,7 @@ Every template also gets `$config` (see [config-yml.md](config-yml.md)), and `$f
 - `$categories` maps the category slug to an object with `title` and `postsCount`: `@foreach($categories as $slug => $c) {{ $c->title }} ({{ $c->postsCount }}) @endforeach`.
 - When the index is paginated, only page 1 gets `$categories`. Use `@if(isset($categories))`.
 - `$post` has: `title`, `summary`, `content` (HTML), `image`, `thumbnail`, `alt`, `featured_post`, `seo_title`, `seo_description`, `seo_keywords`, `fb_url`, `header_image`, `date` (a Carbon date: `->format('j F Y')`, `->toDateString()`), `category` (the folder name, first letter capitalised), `categoryLink` (`blog/news`), `slugTitle` (the folder name), `relations` (related posts or `null`, see [settings-yml.md](settings-yml.md)) and `destination()` (`blog/news/launch-day`).
+- `$posts` and `$categories` are plain PHP arrays. Wrap them in `collect(...)` for collection methods such as `sortByDesc` or `take`.
 - URLs have no leading slash: write `href="/{{ $post->destination() }}"`.
 
 ### Blade subset
@@ -69,5 +70,5 @@ Not supported, printed as plain text: every directive added after 5.2, such as `
 - `@empty(...)` works only as part of `@forelse`; on its own it breaks the view. Use `@if(empty(...))`.
 - `@lang`, `@choice`, `@can` and `@inject` need the Laravel framework and fail with `Call to undefined function app()`.
 - A page key named `config` is hidden by `$config`. A key named `flatblogImages` hides the image helper.
-- Category pages list their posts in folder order, not by date (a known bug kept for compatibility). Sort in the template: `@foreach($posts->sortByDesc(function ($p) { return $p->date; }) as $post)`.
+- Category pages list their posts in folder order, not by date (a known bug kept for compatibility). Sort in the template: `@foreach(collect($posts)->sortByDesc(function ($p) { return $p->date; }) as $post)`.
 - A template saved twice within one second is still picked up by the next build.

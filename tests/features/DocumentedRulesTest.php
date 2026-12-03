@@ -594,4 +594,31 @@ class DocumentedRulesTest extends TestCase
         }));
         $this->assertSame(['images/hero.jpg'], $images);
     }
+
+    #[Test]
+    public function any_text_containing_dir_colon_is_treated_as_a_reference()
+    {
+        $this->expectException(\WackyStudio\Flatblog\Exceptions\DirectoryReferenceInSettingsNotFoundException::class);
+
+        $this->stage([
+            'config.yml' => $this->config(),
+            'pages' => ['home' => $this->page("template: dump\nnote: 'Ask the dir: here'")],
+        ]);
+    }
+
+    #[Test]
+    public function a_category_template_can_sort_its_posts_by_date()
+    {
+        $output = $this->stage([
+            'config.yml' => $this->config(['posts' => ['templates' => ['single-category' => 'sorted-category']]]),
+            'pages' => $this->homePage(),
+            'posts' => ['News' => [
+                'a' => $this->post('Old', "'2020-01-01'"),
+                'b' => $this->post('New', "'2024-01-01'"),
+                'c' => $this->post('Mid', "'2022-01-01'"),
+            ]],
+        ]);
+
+        $this->assertSame('array:New,Mid,Old,', trim($output->get('blog/news/index.html')));
+    }
 }

@@ -155,8 +155,8 @@ class AgentsInitTest extends TestCase
 
             preg_match_all('#docs/([a-z0-9-]+\.md)#', $contents, $matches);
             foreach ($matches[1] as $doc) {
-                // cli.md is written by the CLI wave alongside these templates.
-                $this->assertTrue($doc === 'cli.md' || is_file("{$docs}/{$doc}"), basename($template) . " names docs/{$doc}, which does not exist");
+                // cli.md and cli-json.md are written by the CLI wave alongside these templates.
+                $this->assertTrue(in_array($doc, ['cli.md', 'cli-json.md'], true) || is_file("{$docs}/{$doc}"), basename($template) . " names docs/{$doc}, which does not exist");
             }
 
             $this->assertDoesNotMatchRegularExpression('#https?://#', $contents, basename($template) . ' must not hold site URLs');
