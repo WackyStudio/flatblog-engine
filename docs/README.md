@@ -13,7 +13,9 @@ flatblog turns a site folder (`config.yml`, `pages/`, `posts/`, `resources/views
 | How do I resize images or make WebP/AVIF (`images:`)? | [images.md](images.md) |
 | How is Markdown converted? CommonMark vs `markdown: parsedown`? | [markdown.md](markdown.md) |
 | How do I use Vite (`@vite`, `--vite`, the plugin)? | [vite.md](vite.md) |
-| Which commands exist (`build`, `watch`, `check`, `list`, `create:*`, `delete`, `add:images`, `agents:init`), with which options? | [cli.md](cli.md) |
+| Which commands exist (`build`, `watch`, `check`, `list`, `explain`, `schema`, `create:*`, `delete`, `add:images`), with which options? | [cli.md](cli.md) |
+| What exactly does `--json` print for each command? | [cli-json.md](cli-json.md) |
+| How do I set a site up for coding agents (`agents:init`, `AGENTS.md`, the Claude Code skill)? | [agents.md](agents.md) |
 | What do the warnings after a build mean? `--strict`, `--dry-run`, what gets written or deleted? | [diagnostics.md](diagnostics.md) |
 | What does this error or symptom mean? | [troubleshooting.md](troubleshooting.md) |
 | How does a site move from 0.x to this release? | [upgrading.md](upgrading.md) |

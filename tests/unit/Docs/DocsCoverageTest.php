@@ -156,6 +156,13 @@ class DocsCoverageTest extends PHPUnit\Framework\TestCase
             ['upgrading.md', 'A failed build leaves `build/` untouched.', 'tests/features/OwnedWritesTest.php::a_failure_mid_build_leaves_build_byte_identical'],
             ['upgrading.md', 'Images (without an `images:` key)', 'tests/features/ImagePipelineBuildTest.php::without_an_images_key_images_are_copied_as_before'],
 
+            // agents.md
+            ['agents.md', 'Elsewhere it refuses with `not-a-site` and exit code 1.', 'tests/features/AgentsInitTest.php::outside_a_site_it_refuses_and_writes_nothing'],
+            ['agents.md', '**Existing files are kept.**', 'tests/features/AgentsInitTest.php::existing_files_are_kept_unless_forced_and_identical_ones_are_unchanged'],
+            ['agents.md', 'A `config.yml` that doesn\'t parse still gets the files', 'tests/features/AgentsInitTest.php::a_site_whose_config_does_not_parse_still_gets_its_files'],
+            ['agents.md', 'this site\'s URL scheme, templates and opt-ins read from `config.yml`', 'tests/features/AgentsInitTest.php::it_writes_the_agent_kit_with_a_summary_of_the_site'],
+            ['agents.md', 'a skill that triggers on work on pages, posts, settings, templates and images', 'tests/features/AgentsInitTest.php::the_skill_has_frontmatter_that_triggers_on_site_work'],
+
             // troubleshooting.md
             ['troubleshooting.md', '`View [] not found.`', "{$rules}::a_site_without_posts_still_needs_post_templates_and_gets_an_empty_index_and_category_list"],
             ['troubleshooting.md', '`Unable to parse at line N (near "…")`', "{$rules}::imports_do_not_nest"],

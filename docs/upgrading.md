@@ -24,7 +24,7 @@ Sites on any 0.x engine (`0.0.x` to `0.2.3`, or `dev-master` before this release
 | Vite asset tags | `@vite([...])` in a template | [vite.md](vite.md) |
 | Vite dev server with rebuild on save | npm `vite-plugin-flatblog` (runs `flatblog watch --stdio`) | [vite.md](vite.md) |
 | Fail on site warnings | `flatblog build --strict` | [diagnostics.md](diagnostics.md) |
-| Agent instructions for the site | `flatblog agents:init` | [cli.md](cli.md) |
+| Agent instructions for the site | `flatblog agents:init` | [agents.md](agents.md) |
 | Checks, listings, safe create/delete | `flatblog check`, `list`, `delete`, … | [cli.md](cli.md) |
 
 ## Example: upgrading a site step by step
@@ -36,7 +36,7 @@ Sites on any 0.x engine (`0.0.x` to `0.2.3`, or `dev-master` before this release
 5. Leftovers: the old engine deleted everything in `build/` except `js css eot svg ttf woff woff2 webmanifest`. Run `vendor/bin/flatblog build --clean` once to apply that rule, then rebuild the assets (`npm run build`).
 6. Netlify: set `PHP_VERSION = "8.5"` in `netlify.toml` under `[build.environment]` (or in the UI), in the same commit as step 2.
 7. Build scripts: copies made after the build only because the engine deleted the files (`flatblog build && cp ./sitemap.xml ./build/ && cp ./robots.txt ./build/`) are no longer needed when those files are committed in `build/`. Sites that don't commit `build/` keep the copies; the order of `flatblog build` and Mix/Vite no longer matters.
-8. Optional: replace a hand-written `getenv('VITE_PRODUCTION')` / `localhost:5173` block with `@vite([...])` (see [vite.md](vite.md)), and run `vendor/bin/flatblog agents:init` so coding agents know the site.
+8. Optional: replace a hand-written `getenv('VITE_PRODUCTION')` / `localhost:5173` block with `@vite([...])` (see [vite.md](vite.md)), and run `vendor/bin/flatblog agents:init` so coding agents know the site (see [agents.md](agents.md)).
 
 ```toml
 # netlify.toml

@@ -3,6 +3,8 @@ use duncan3dc\Laravel\BladeInstance;
 use League\Flysystem\Filesystem;
 use League\Flysystem\Local\LocalFilesystemAdapter;
 use Psr\EventDispatcher\EventDispatcherInterface;
+use WackyStudio\Flatblog\Agents\AgentKit;
+use WackyStudio\Flatblog\Commands\AgentsInit;
 use WackyStudio\Flatblog\Builders\Builder;
 use WackyStudio\Flatblog\Builders\BuildRunner;
 use WackyStudio\Flatblog\Builders\ImageFolderBuilder;
@@ -266,6 +268,13 @@ return function (Container $container) {
     NewProject::class => function(){
         return new NewProject;
     },
+    AgentsInit::class => function(){
+        return new AgentsInit;
+    },
+    // agents:init (docs/cli.md): its templates are read from the engine's resources/agents/.
+    AgentKit::class => function($container){
+        return new AgentKit($container[Filesystem::class], new Filesystem(new LocalFilesystemAdapter(dirname(__DIR__) . '/resources/agents')));
+    },
     DiagnosticsSummary::class => function(){
         return new DiagnosticsSummary;
     },
@@ -311,6 +320,7 @@ return function (Container $container) {
         CreatePage::class,
         CreatePost::class,
         NewProject::class,
+        AgentsInit::class,
         DiagnosticsSummary::class,
         PostMaker::class,
         PageMaker::class,
