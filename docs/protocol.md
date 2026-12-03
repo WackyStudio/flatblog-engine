@@ -61,22 +61,25 @@ This event also covers list pages that have no entity of their own: pagination, 
 
 ### `ImageProcessed`
 
-An image was staged for build/. Images are copied unchanged today, and Wave 7 may transform them. Duplicate basenames are skipped, which is a known bug, so only the image that wins is reported.
+An image was staged for build/: an original, copied unchanged, or one of its resized or converted variants (`images:` in config.yml, see [images.md](images.md)). Each original comes first, followed by its variants. A duplicate basename that is dropped in flat mode gets no event. If its content differs, a `DiagnosticRaised` warning reports it.
 
 | Field | Type | |
 |---|---|---|
 | `source` | string | site-relative |
 | `path` | string | build-relative, e.g. `images/launch.png` |
+| `variant` | object | only on variants: `width` (int, px), `format` (`jpeg`, `png`, `webp`, `avif`) and `cached` (bool; false when this build made it) |
+
+Without `images:`, the events are exactly as before Wave 7: one per original, with no `variant`.
 
 ### `DiagnosticRaised`
 
-This is a PHP warning, notice or deprecation that was collected while content was parsed and templates were rendered, and kept out of the HTML. Each distinct issue (severity, message and location) is sent **once, after rendering**, with how often it occurred. The human summary is built from these events.
+This is a PHP warning, notice or deprecation that was collected while content was parsed and templates were rendered, and kept out of the HTML, or a warning the engine raised itself, such as a dropped duplicate image or a missing image codec (severity `warning`). Each distinct issue (severity, message and location) is sent **once, after rendering**, with how often it occurred. The human summary is built from these events.
 
 | Field | Type | |
 |---|---|---|
 | `severity` | `"warning"` \| `"notice"` \| `"deprecation"` | |
 | `message` | string | PHP's message |
-| `location` | string | `resources/views/x.blade.php` for a template; `file:line` otherwise, site-relative inside the site, absolute for engine/vendor code outside it |
+| `location` | string | `resources/views/x.blade.php` for a template; `file:line` otherwise, site-relative inside the site, absolute for engine/vendor code outside it; a bare site-relative path (`config.yml`, an image) for a warning the engine raises itself (image pipeline) |
 | `origin` | `"site"` \| `"engine"` | `site` issues are the ones `--strict` fails on |
 | `count` | int | occurrences in this build |
 | `pages` | string[] | what was being built when it occurred (render pages like `about/`, or entity folders like `pages/about` while parsing); labels for display, not paths |
