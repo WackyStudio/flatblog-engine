@@ -63,6 +63,8 @@ Each wave is one branch off `modernize`, in its own worktree session. Thomas mer
 
 **Execution order** (wave numbers are names, not order): 0 → 1 → 2 → 6 → 3 → 5 → 4 → 5b → 4b → 4c → 7 → 9 (agent-ready, last before release) → release. Wave 8 is dropped and Wave 10 is deferred; see their entries.
 
+**Status (2026-12-03):** every wave in that order is merged into `modernize`; Wave 4b step 2 (dependency graph) was not needed (warm rebuilds take 0.13–0.33 s). Output is identical to `reference-wave5b` on all corpus sites. Next: the release, cut by Thomas.
+
 **Goal behind 4b and 4c:** a change seen by Vite's file watcher rebuilds exactly what it affects. Only the HTML files and images that actually change are written. That gives a fast edit loop without giving up correctness.
 
 ### Wave 0: Golden-master harness (tooling)
