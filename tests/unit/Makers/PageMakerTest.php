@@ -111,4 +111,35 @@ class PageMakerTest extends TestCase
 
        $this->fail('Did not throw exception when referenced parent page, is not found');
     }
+
+    #[Test]
+    public function a_parent_is_a_page_folder_not_an_images_folder_or_a_file()
+    {
+        $fileSystem = $this->createFilesystem(['pages' => [
+            'about' => [
+                'settings.yml' => 'template: page',
+                'images' => ['team.jpg' => 'jpg'],
+                'content.md' => 'about',
+            ],
+            'legal' => ['privacy' => ['settings.yml' => 'template: page']],
+            'zz' => ['images' => ['logo.png' => 'png']],
+        ]]);
+        $pageMaker = new PageMaker($fileSystem);
+
+        // Before, pages/zz/images (the last images/ folder) was taken as the parent.
+        $this->assertSame('Cannot find referenced parent page with name of: images', $this->pathOrMessage($pageMaker, 'Team', 'images'));
+        $this->assertSame('pages/about/team', $pageMaker->pathFor('Team', 'about'));
+        // A folder that only groups pages is a parent.
+        $this->assertSame('pages/legal/terms', $pageMaker->pathFor('Terms', 'legal'));
+        $this->assertSame('Cannot find referenced parent page with name of: content.md', $this->pathOrMessage($pageMaker, 'X', 'content.md'));
+    }
+
+    private function pathOrMessage(PageMaker $pageMaker, $name, $parent)
+    {
+        try {
+            return $pageMaker->pathFor($name, $parent);
+        } catch (ReferencedParentPageCannotBeFoundException $e) {
+            return $e->getMessage();
+        }
+    }
 }

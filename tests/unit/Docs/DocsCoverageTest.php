@@ -166,6 +166,8 @@ class DocsCoverageTest extends PHPUnit\Framework\TestCase
             ['upgrading.md', 'A failed build leaves `build/` untouched.', 'tests/features/OwnedWritesTest.php::a_failure_mid_build_leaves_build_byte_identical'],
             ['upgrading.md', 'Images (without an `images:` key)', 'tests/features/ImagePipelineBuildTest.php::without_an_images_key_images_are_copied_as_before'],
 
+            ['cli.md', 'An `images/` folder or a file is never a parent.', 'tests/unit/Makers/PageMakerTest.php::a_parent_is_a_page_folder_not_an_images_folder_or_a_file'],
+
             // agents.md
             ['agents.md', 'Elsewhere it refuses with `not-a-site` and exit code 1.', 'tests/features/AgentsInitTest.php::outside_a_site_it_refuses_and_writes_nothing'],
             ['agents.md', '**Existing files are kept.**', 'tests/features/AgentsInitTest.php::existing_files_are_kept_unless_forced_and_identical_ones_are_unchanged'],

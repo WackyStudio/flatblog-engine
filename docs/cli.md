@@ -71,6 +71,7 @@ flatblog schema config > config.schema.json    # for an editor's YAML support
 - **`check` stops before staging** when config.yml or a settings.yml has an error (`"staged": false`). Fix the errors, then run it again to see template warnings.
 - **Image URLs in settings are checked** (`settings.missing-image`): `/images/x.jpg` must be an image of some page or post, or already be in `build/`.
 - **A new post's placeholders build fine** but say so on the page ("Create your post summary here..."). Replace them, and run `add:images` for its images.
+- **`--parent` is a folder name**, anywhere under `pages/`, that holds a page at or below it: `about`, or `legal` for `pages/legal/privacy/`. An `images/` folder or a file is never a parent. When several folders share the name, the last in listing order wins.
 - **`create:page` needs a view.** When no page exists to copy a template from and there is no `page` view, pass `--template`.
 - **Dry runs** never run `check` or git: `"check"` and `"git"` are null.
 - **`flatblog list`** used to be Symfony's command list. That is now `flatblog commands`.
