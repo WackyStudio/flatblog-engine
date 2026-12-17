@@ -97,4 +97,4 @@ npm test         # unit tests, and end-to-end against ../tests/fixtures/vite-sit
 npm run build    # tsc → dist/ (ESM + .d.ts)
 ```
 
-The end-to-end test needs PHP 8.4+ and the engine's `composer install`. It uses `$FLATBLOG_PHP`, else Herd's `php85`, else `php`.
+The end-to-end test needs PHP 8.3+ and the engine's `composer install`. It uses `$FLATBLOG_PHP`, else Herd's `php85`, else `php`.

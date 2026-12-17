@@ -81,3 +81,8 @@ A modernised engine for new sites. The site format is unchanged; see `docs/upgra
 * Image pipeline under `images:` in `config.yml`: resizing, WebP/AVIF, nested paths and a content-hash cache.
 * CLI for people and coding agents: `check`, `list`, `explain`, `schema`, `delete`, `add:images`, complete `create:page`/`create:post`, all with `--json`; destructive commands dry-run unless given `--yes`.
 * `flatblog agents:init` writes `AGENTS.md`, `CLAUDE.md` and a Claude Code skill into a site. Topic docs for every site rule in `docs/`.
+
+## 2.0.1 - 2026.12.17
+
+* PHP 8.3 or newer is enough: Netlify's build image offers PHP up to 8.3, so 2.0.0's PHP 8.4 requirement made it unusable there. Set `PHP_VERSION = "8.3"` on Netlify. Tested on PHP 8.3, 8.4, 8.5 and 8.6; output is identical on all of them.
+* symfony/yaml 7.4 or 8 (7.4 LTS on PHP 8.3).

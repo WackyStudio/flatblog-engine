@@ -8,8 +8,7 @@
          stopOnFailure="false"
          failOnWarning="true"
          failOnNotice="true"
-         failOnSelfDeprecation="true"
-         failOnDirectDeprecation="true"
+         failOnDeprecation="true"
          failOnPhpunitDeprecation="true"
          displayDetailsOnTestsThatTriggerWarnings="true"
          displayDetailsOnTestsThatTriggerNotices="true"
@@ -19,8 +18,9 @@
             <directory suffix="Test.php">./tests</directory>
         </testsuite>
     </testsuites>
-    <!-- Deprecations from src/ and tests/ fail the run; vendor ones are only listed. -->
-    <source>
+    <!-- Deprecations from src/ and tests/ fail the run; vendor ones are only listed.
+         Valid for PHPUnit 12 (PHP 8.3) and 13. -->
+    <source ignoreIndirectDeprecations="true">
         <include>
             <directory>src</directory>
             <directory>tests</directory>

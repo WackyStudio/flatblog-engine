@@ -10,13 +10,13 @@ How sites use the engine (`config.yml`, `settings.yml`, templates, URLs, the CLI
 
 ```bash
 HERD="$HOME/Library/Application Support/Herd/bin"   # php74 php80 … php86, composer
-"$HERD/php84" "$HERD/composer" install                # quote: the path has a space
-"$HERD/php85" vendor/bin/phpunit                      # also run on php84 and php86
+"$HERD/php83" "$HERD/composer" install                # quote: the path has a space
+"$HERD/php83" vendor/bin/phpunit                      # also run on php84, php85 and php86
 ```
 
 - Every worktree runs its own `composer install`. Never symlink or copy `vendor/` from another checkout, because the autoloader resolves to the wrong paths.
-- The toolchain is PHP ^8.4 with PHPUnit 13. `php85` is Netlify's version and the binding golden target. `php74` is only used for the 0.2.3 baseline engine.
-- The system `php` is 8.5, and it stays that way because other projects depend on it. Always call versions explicitly through Herd: `"$HERD/php84"`, `"$HERD/php85"`, `"$HERD/php86"`. Never change Herd's global PHP version.
+- The toolchain is PHP ^8.3 (the lock file is resolved for 8.3) with PHPUnit 12 (13 on newer PHP also works). `php83` is the newest PHP Netlify offers and the binding golden target; also check golden on `php85`. `php74` is only used for the 0.2.3 baseline engine.
+- The system `php` is 8.5, and it stays that way because other projects depend on it. Always call versions explicitly through Herd: `"$HERD/php83"` … `"$HERD/php86"`. Never change Herd's global PHP version.
 - macOS has no `timeout`. zsh `echo` mangles backslashes, so write files with heredocs.
 
 ## Invariants
