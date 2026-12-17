@@ -83,10 +83,16 @@ return function (Container $container) {
         return new Config($container[Filesystem::class]);
     };
 
+    // Where Blade writes compiled views, relative to the site root: one folder per
+    // engine version, so an upgraded engine never uses the old engine's views.
+    $container['compiledViewDirectory'] = function () {
+        return CompiledViews::forEngine();
+    };
+
     // Shared: one collector for the whole build.
     $container[BuildDiagnostics::class] = function ($container) {
         // The engine root is the folder that holds src/; its files are reported relative to it.
-        return new BuildDiagnostics($container['CWD'], $container['CWD'] . '/temp', dirname(__DIR__));
+        return new BuildDiagnostics($container['CWD'], $container['CWD'] . '/' . $container['compiledViewDirectory'], dirname(__DIR__));
     };
 
     // Shared: building the CommonMark environment is far more expensive than
@@ -240,7 +246,7 @@ return function (Container $container) {
     },
     BladeInstance::class => function($container){
         $viewPath = $container['CWD'] . '/resources/views';
-        $cachePath = $container['CWD'] . '/temp';
+        $cachePath = $container['CWD'] . '/' . $container['compiledViewDirectory'];
         // @vite is the one directive beyond Blade 5.2's; it registers ahead of LegacyBladeDirectives.
         $blade = new BladeInstance($viewPath, $cachePath, new LegacyBladeDirectives(new ViteDirective()));
         $blade->share(ViteDirective::SHARED, $container[ViteTags::class]);
@@ -272,7 +278,7 @@ return function (Container $container) {
         return new WatchLoop($container[BuildRunner::class], $container[EventDispatcherInterface::class], $container[RestartRule::class], $container[CompiledViews::class]);
     },
     CompiledViews::class => function($container){
-        return new CompiledViews($container[Filesystem::class]);
+        return new CompiledViews($container[Filesystem::class], $container['compiledViewDirectory']);
     },
     // The engine root is the folder that holds src/.
     RestartRule::class => function($container){

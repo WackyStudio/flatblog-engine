@@ -1,10 +1,13 @@
 <?php
 namespace WackyStudio\Flatblog\Templates;
 
+use Composer\InstalledVersions;
 use League\Flysystem\Filesystem;
 
 /**
- * Blade's compiled views in temp/.
+ * Blade's compiled views, in a folder of temp/ named after the installed
+ * engine version (see forEngine()). An engine upgrade therefore never renders
+ * templates compiled by the previous engine, and nobody has to delete temp/.
  *
  * Blade decides whether a compiled view is stale by comparing whole-second
  * mtimes, and when a view is compiled again to the same code it moves the
@@ -17,7 +20,7 @@ use League\Flysystem\Filesystem;
  */
 class CompiledViews
 {
-    const DIRECTORY = 'temp';
+    const PACKAGE = 'wackystudio/flatblog-engine';
 
     /**
      * Blade names a compiled view after a hash of its template path.
@@ -28,10 +31,40 @@ class CompiledViews
      * @var Filesystem
      */
     private $filesystem;
+    /**
+     * @var string Relative to the site root, e.g. `temp/views-1a2b3c4d5e6f`.
+     */
+    private $directory;
 
-    public function __construct(Filesystem $filesystem)
+    public function __construct(Filesystem $filesystem, string $directory)
     {
         $this->filesystem = $filesystem;
+        $this->directory = $directory;
+    }
+
+    /**
+     * The folder for the engine Composer installed: `temp/views-` plus a short
+     * hash of its exact version (commit reference, else version string).
+     */
+    public static function forEngine(): string
+    {
+        $version = 'unknown';
+
+        if (class_exists(InstalledVersions::class) && InstalledVersions::isInstalled(self::PACKAGE)) {
+            $version = InstalledVersions::getReference(self::PACKAGE) ?? InstalledVersions::getPrettyVersion(self::PACKAGE) ?? $version;
+        }
+
+        return self::folder($version);
+    }
+
+    public static function folder(string $version): string
+    {
+        return 'temp/views-' . substr(sha1($version), 0, 12);
+    }
+
+    public function directory(): string
+    {
+        return $this->directory;
     }
 
     /**
@@ -39,11 +72,11 @@ class CompiledViews
      */
     public function clear()
     {
-        if (!$this->filesystem->directoryExists(self::DIRECTORY)) {
+        if (!$this->filesystem->directoryExists($this->directory)) {
             return;
         }
 
-        foreach ($this->filesystem->listContents(self::DIRECTORY, false) as $item) {
+        foreach ($this->filesystem->listContents($this->directory, false) as $item) {
             if ($item->isFile() && preg_match(self::PATTERN, basename($item->path())) === 1) {
                 $this->filesystem->delete($item->path());
             }

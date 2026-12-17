@@ -70,6 +70,7 @@ A modernised engine for new sites. The site format is unchanged; see `docs/upgra
 
 * Dependencies updated: Flysystem 3, symfony/yaml 8, illuminate/collections 13, Blade 4.17 (Blade 5.2 behaviour kept), Carbon 3, PHPUnit 13.
 * `build/` is no longer wiped: only changed files are written, and only files the engine wrote are deleted. A failed build leaves `build/` untouched. `--dry-run`, `--strict` and `--clean` added.
+* Compiled templates are kept per engine version (`temp/views-…`), so upgrading needs no cleanup of `temp/`.
 * PHP warnings no longer end up in pages; they are collected, grouped and listed after the build.
 * Fixed: dead category links with special characters, the post index vanishing without `posts.paginate-lists-at`, `pages.frontpage` with capitals, the sitemap without `posts.prefix`, `{{ $x or 'default' }}`, spaces after `file:`/`dir:`, and `create:post` writing incomplete posts.
 

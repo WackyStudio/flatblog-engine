@@ -1,6 +1,6 @@
 # Templates (Blade)
 
-Templates are Blade views in `resources/views/` (`*.blade.php`). The engine keeps **Blade 5.2**'s directives and escaping, so templates written for old sites render the same. Compiled views are cached in `temp/`.
+Templates are Blade views in `resources/views/` (`*.blade.php`). The engine keeps **Blade 5.2**'s directives and escaping, so templates written for old sites render the same. Compiled views are cached in `temp/views-<hash>/`, one folder per engine version, so an engine upgrade recompiles them by itself.
 
 ## Rules
 

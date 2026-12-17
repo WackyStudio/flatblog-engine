@@ -37,7 +37,7 @@ These hold after every commit. Each one can be checked.
    - Check: `grep -rnE "static (private|protected|public)? *\\$|(private|protected|public) static \\$" src` returns nothing.
 5. **All wiring lives in `src/dependencies.php`.** Classes receive collaborators through their constructor and never build services themselves.
 6. **All file I/O goes through Flysystem**, so tests can run on an in-memory or vfs adapter.
-   - Existing exception: Blade reads `resources/views` and writes its compile cache to `temp/` directly.
+   - Existing exception: Blade reads `resources/views` and writes its compile cache to `temp/views-<engine version hash>/` directly.
    - Wave 9 exceptions: the CLI's `PathGuard` uses `realpath`, `file_exists` and `is_link` only to inspect paths before confining them to the site root; `add:images` reads source images through a read-only Flysystem rooted at `/`.
    - Any new exception, such as image tooling that needs local paths, must be named in a wave brief.
 7. **Builders don't know about each other.** The `Builder` class owns their order.

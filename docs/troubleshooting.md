@@ -51,4 +51,4 @@ Find the message or the symptom, then the cause. A failed build never changes `b
 ## Gotchas
 
 - Fix the first error first: the build stops at the first exception, so later problems only show up on the next run.
-- When a build behaves oddly after changing engine versions, delete `temp/` (compiled templates, caches) and build again.
+- Changing engine versions needs no cleanup: compiled templates are kept per engine version. If a build still behaves oddly, delete `temp/` (caches) and build again.

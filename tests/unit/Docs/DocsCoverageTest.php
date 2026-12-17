@@ -83,6 +83,7 @@ class DocsCoverageTest extends PHPUnit\Framework\TestCase
             ['references.md', 'gallery: dir:', 'fixture:pages/about/team/gallery/caption.md'],
 
             // templates.md
+            ['templates.md', 'one folder per engine version, so an engine upgrade recompiles them by itself', 'tests/features/CompiledViewFolderTest.php::views_compiled_by_another_engine_version_are_not_used'],
             ['templates.md', 'every key of its `settings.yml` except `template`', "{$rules}::page_settings_become_template_variables_except_template_and_config"],
             ['templates.md', '| `posts.templates.single` | `$post` |', "{$rules}::post_templates_get_only_post_and_config_and_unknown_post_keys_are_dropped"],
             ['templates.md', 'when paginated also `$currentPage`, `$totalPages`', "{$rules}::lists_are_newest_first_and_only_the_first_paginated_page_gets_categories"],

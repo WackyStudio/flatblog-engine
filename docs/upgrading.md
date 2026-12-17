@@ -50,4 +50,4 @@ Sites on any 0.x engine (`0.0.x` to `0.2.3`, or `dev-master`) move in one step. 
 - `composer require` fails with a platform error on PHP 7.x. Check `php -v` first.
 - Posts without `date:` take the file time, which a fresh clone resets. Add `date:` before comparing output.
 - Sites that pinned `markdown: parsedown` can switch later: remove the key and compare `build/` again.
-- After upgrading, delete `temp/` once: it may hold templates compiled by the old engine.
+- No need to delete `temp/`: the new engine compiles templates into its own folder (`temp/views-…`).
