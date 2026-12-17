@@ -1,6 +1,6 @@
-# Upgrading a site from 0.x to this release
+# Upgrading a site from 0.x to 2.0
 
-Sites on any 0.x engine (`0.0.x` to `0.2.3`, or `dev-master` before this release) move in one step. The site format is unchanged; what changes is the PHP version, the default Markdown parser and how `build/` is written. Migrate a site when it next needs work.
+Sites on any 0.x engine (`0.0.x` to `0.2.3`, or `dev-master`) move in one step. The site format is unchanged; what changes is the PHP version, the default Markdown parser and how `build/` is written. Migrate a site when it next needs work.
 
 ## Rules
 
@@ -31,7 +31,7 @@ Sites on any 0.x engine (`0.0.x` to `0.2.3`, or `dev-master` before this release
 ## Example: upgrading a site step by step
 
 1. Keep a copy of the current output: `cp -R build /tmp/build-before`.
-2. Update the engine with PHP 8.4+ on the path: `composer require wackystudio/flatblog-engine:<new version>`.
+2. Update the engine with PHP 8.4+ on the path: `composer require wackystudio/flatblog-engine:^2.0`.
 3. Build: `vendor/bin/flatblog build`. Read the warning summary; fix what it lists, or note it.
 4. Compare: `diff -r /tmp/build-before build`. Expect Markdown differences only (whitespace, entity spelling, footnotes), plus the warnings that used to sit in pages. If a difference matters, set `markdown: parsedown`.
 5. Optional, local only: the new engine never deletes files it didn't write, so leftovers from old builds stay. `vendor/bin/flatblog build --clean` deletes once every file in `build/` that the build doesn't produce, except `js css eot svg ttf woff woff2 webmanifest`. That includes a committed `robots.txt`, `sitemap.xml`, `favicon.ico` and Vite's `manifest.json`, so restore those afterwards (`git checkout -- build/robots.txt`, `npm run build`), or delete leftovers by hand instead.

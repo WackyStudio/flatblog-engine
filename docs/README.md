@@ -18,7 +18,7 @@ flatblog turns a site folder (`config.yml`, `pages/`, `posts/`, `resources/views
 | How do I set a site up for coding agents (`agents:init`, `AGENTS.md`, the Claude Code skill)? | [agents.md](agents.md) |
 | What do the warnings after a build mean? `--strict`, `--dry-run`, what gets written or deleted? | [diagnostics.md](diagnostics.md) |
 | What does this error or symptom mean? | [troubleshooting.md](troubleshooting.md) |
-| How does a site move from 0.x to this release? | [upgrading.md](upgrading.md) |
+| How does a site move from 0.x to 2.0? | [upgrading.md](upgrading.md) |
 | How do tools talk to `build --json` and `watch --stdio` (NDJSON)? For tool authors only. | [protocol.md](protocol.md) |
 | How is the engine itself being modernised? For engine developers only. | [ROADMAP.md](ROADMAP.md) |
 

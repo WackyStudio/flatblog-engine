@@ -5,7 +5,7 @@ Every `.md` file a `settings.yml` references (`file:` or `dir:`) is converted to
 ## Rules
 
 - **CommonMark is the default** (`league/commonmark` 2), with a compatibility layer that keeps the output of the old parser (ParsedownExtra 0.7) where sites rely on it. No `markdown:` key means CommonMark.
-- `markdown: parsedown` in `config.yml` switches the whole site back to ParsedownExtra 0.7, byte-identical to sites built before this release. `markdown: commonmark` is the explicit default. Any other value stops the build: `config.yml: unknown markdown parser "…". Use "commonmark" or "parsedown".`
+- `markdown: parsedown` in `config.yml` switches the whole site back to ParsedownExtra 0.7, byte-identical to sites built before 2.0. `markdown: commonmark` is the explicit default. Any other value stops the build: `config.yml: unknown markdown parser "…". Use "commonmark" or "parsedown".`
 - The HTML has no trailing newline. Print it raw: `{!! $content !!}`.
 
 ### What CommonMark mode supports
@@ -52,7 +52,7 @@ markdown: parsedown
 
 ## Gotchas
 
-- Moving a site to this release changes Markdown HTML slightly (equivalent after normalisation for every known site). Compare `build/` before and after, or set `markdown: parsedown` first and switch later.
+- Moving a site to 2.0 changes Markdown HTML slightly (equivalent after normalisation for every known site). Compare `build/` before and after, or set `markdown: parsedown` first and switch later.
 - In CommonMark mode `***x***` nests as `<em><strong>`, and `[a](/a?x=1&amp;y=2)` keeps a single `&amp;`. Parsedown differed; check pages that rely on the exact HTML.
 - HTML blocks end at a blank line: Markdown after a blank line inside `<div>` is parsed, Markdown on the lines directly after `<div>` is not.
 - Footnote numbers restart in every file; two footnotes in two files of one page can share an id.
